@@ -34,7 +34,7 @@ jobs:
         run: set -o pipefail; ./gradlew --no-daemon build 2>&1 | tee build.log
 
       - name: Publish compiler diagnostics
-        if: always()
+        if: failure()
         working-directory: mod
         run: |
           python3 - <<'PY'
@@ -61,6 +61,11 @@ jobs:
           if diagnostics:
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
                   summary.write("## Java compiler diagnostics\n" + "\n".join(diagnostics) + "\n")
+          else:
+              for line in lines[-30:]:
+                  if line.strip():
+                      escaped = line.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                      print(f"::error::{escaped}")
           PY
 
       - name: Upload build diagnostics
