@@ -31,6 +31,10 @@ final class CombatHud {
 		return enabled;
 	}
 
+	static void invalidateSnapshot() {
+		cachedSnapshot = null;
+	}
+
 	static void setEnabled(boolean value, boolean persist) {
 		enabled = value;
 		ClientPreferences.combatHudEnabled = value;
@@ -81,7 +85,7 @@ final class CombatHud {
 		if (analysis.has("meanTicksBetweenDamageEvents")) {
 			lines.add("Mean interval " + decimal(analysis, "meanTicksBetweenDamageEvents") + " ticks");
 		}
-		if (analysis.has("eventsByWeapon") && analysis.get("eventsByWeapon").isJsonObject()) {
+		if (ClientPreferences.combatShowWeapon && analysis.has("eventsByWeapon") && analysis.get("eventsByWeapon").isJsonObject()) {
 			JsonObject byWeapon = analysis.getAsJsonObject("eventsByWeapon");
 			if (!byWeapon.isEmpty()) {
 				String weapon = null;

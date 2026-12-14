@@ -1,15 +1,12 @@
 package net.attackstudioyt.pvptraining.client;
 
-/** Stable UI groups for independent, client-only diagnostic and training modules. */
+/** The five compact ClickGUI columns from the visual reference. */
 enum ClientModuleCategory {
 	COMBAT("Combat"),
 	MOVEMENT("Movement"),
-	WEAPONS("Weapons"),
-	TRAINING("Training"),
-	VISUALS("Visuals"),
+	RENDER("Render"),
 	PLAYER("Player"),
-	UTILITY("Utility"),
-	SETTINGS("Settings");
+	MISC("Misc");
 
 	final String title;
 

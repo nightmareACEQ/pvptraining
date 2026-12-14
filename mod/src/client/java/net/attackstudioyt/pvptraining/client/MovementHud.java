@@ -23,15 +23,17 @@ final class MovementHud {
 		if (!ClientPreferences.movementHudEnabled || client.player == null) return;
 
 		Vec3 velocity = client.player.getDeltaMovement();
-		double horizontal = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) * 20.0;
+		double unitScale = ClientPreferences.movementPerSecond ? 20.0 : 1.0;
+		double horizontal = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) * unitScale;
+		String unit = ClientPreferences.movementPerSecond ? "blocks/s" : "blocks/tick";
 		int x = 8;
 		int y = 142;
 		int width = 174;
 		graphics.fill(x, y, x + width, y + 52, 0xA0101218);
 		graphics.fill(x, y, x + 2, y + 52, ClientPreferences.accent());
 		graphics.text(client.font, "MOVEMENT  ·  LOCAL PLAYER", x + 8, y + 5, ClientPreferences.accent(), true);
-		graphics.text(client.font, "Horizontal  " + oneDecimal(horizontal) + " blocks/s", x + 8, y + 18, 0xFFFFFFFF, true);
-		graphics.text(client.font, "Vertical  " + signedOneDecimal(velocity.y * 20.0) + " blocks/s", x + 8, y + 30, 0xFFE0E4EC, true);
+		graphics.text(client.font, "Horizontal  " + oneDecimal(horizontal) + " " + unit, x + 8, y + 18, 0xFFFFFFFF, true);
+		graphics.text(client.font, "Vertical  " + signedOneDecimal(velocity.y * unitScale) + " " + unit, x + 8, y + 30, 0xFFE0E4EC, true);
 		String state = client.player.onGround() ? "Grounded" : "Airborne";
 		if (client.player.isSprinting()) state += "  ·  Sprinting";
 		graphics.text(client.font, state, x + 8, y + 41, 0xFF9BA7B7, true);

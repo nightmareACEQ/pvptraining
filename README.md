@@ -1,6 +1,6 @@
 # PVPTraining
 
-A combat-training client for Minecraft Java **26.3 (Fabric)**. Install the client mod JAR, launch Minecraft, and press **Right Shift** to open the in-game module GUI (rebindable under Options → Controls). Toggle the independent Combat Analysis, Target Range, Movement Readout, and Weapon Timing modules there; their shortcut keys are also configurable under Controls. Use **Practice Lab** for the existing local drill suite. The desktop app is optional.
+A combat-training client for Minecraft Java **26.3 (Fabric)**. Install the client mod JAR, launch Minecraft, and press **Right Shift** to open the in-game module GUI (rebindable under Options → Controls). Toggle the independent Combat Analysis, Weapon Timing, Movement Readout, Target Range, Potion Tracker, and Player Status modules there; right-click a module for its own options, and rebind shortcut keys under Controls. Use **Practice Lab** for the existing local drill suite. The desktop app is optional.
 
 Website and downloads: https://attackstudios.github.io/pvptraining/
 
@@ -74,7 +74,7 @@ npm run shots                        # render every screen to PNG with sample da
 
 ## Version lock
 
-`fabric.mod.json` restricts Minecraft to the 26.3 release line and requires Java 25, Fabric Loader 0.20.1+, and Fabric API 0.166.2+26.3. The version indicator in the app is deliberately greyed out and non-interactive until more versions exist.
+`fabric.mod.json` restricts Minecraft to the 26.3 release line and requires Java 25, Fabric Loader 0.20.1+, and Fabric API 0.169.4+26.3. The version indicator in the app is deliberately greyed out and non-interactive until more versions exist.
 
 ## Bots
 

@@ -4,32 +4,34 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Dark, searchable client module screen. All listed modules are observational and client-side. */
+/** Screenshot-inspired five-column ClickGUI for real, read-only client modules. */
 final class ClientClickScreen extends Screen {
-	private static final int PANEL_WIDTH = 760;
-	private static final int PANEL_HEIGHT = 430;
+	private static final int MAX_WIDTH = 900;
+	private static final int MAX_HEIGHT = 410;
+	private static final int GAP = 10;
+	private static final int PANEL_RADIUS = 8;
+	private static final int MODULE_ROW = 29;
 	private final Screen parent;
-	private final Map<String, Button> moduleToggles = new LinkedHashMap<>();
-	private ClientModuleCategory selected = ClientModuleCategory.COMBAT;
-	private int selectedProfile;
+	private final Map<String, Button> moduleButtons = new LinkedHashMap<>();
 	private String query = "";
+	private int selectedProfile;
+	private int areaLeft;
+	private int areaTop;
+	private int areaWidth;
+	private int areaHeight;
+	private int columnWidth;
 	private EditBox search;
-	private int panelLeft;
-	private int panelTop;
-	private int panelWidth;
-	private int panelHeight;
-	private int moduleLeft;
-	private int moduleWidth;
-	private int moduleTop;
-	private int rowHeight;
 	private int visibleModules;
+	private String notice = "";
 
 	ClientClickScreen(Screen parent) {
 		super(Component.literal("PVPTraining Modules"));
@@ -39,158 +41,160 @@ final class ClientClickScreen extends Screen {
 	@Override
 	protected void init() {
 		clearWidgets();
-		moduleToggles.clear();
-		panelWidth = Math.max(1, Math.min(PANEL_WIDTH, width - 16));
-		panelHeight = Math.max(1, Math.min(PANEL_HEIGHT, height - 16));
-		panelLeft = (width - panelWidth) / 2;
-		panelTop = (height - panelHeight) / 2;
-		boolean compact = panelWidth < PANEL_WIDTH || panelHeight < PANEL_HEIGHT;
-		int sidebarWidth = compact ? 118 : 148;
-		moduleLeft = panelLeft + sidebarWidth + 20;
-		moduleWidth = panelWidth - sidebarWidth - 36;
-		moduleTop = panelTop + (compact ? 104 : 112);
-		rowHeight = compact ? 58 : 66;
+		moduleButtons.clear();
+		areaWidth = Math.max(5, Math.min(MAX_WIDTH, width - 24));
+		areaHeight = Math.max(100, Math.min(MAX_HEIGHT, height - 32));
+		areaLeft = (width - areaWidth) / 2;
+		areaTop = (height - areaHeight) / 2;
+		columnWidth = (areaWidth - GAP * 4) / 5;
 
-		search = new EditBox(font, moduleLeft, panelTop + 64, Math.max(80, moduleWidth - (compact ? 86 : 154)), 22,
-			Component.literal("Search modules"));
-		search.setValue(query);
-		search.setResponder(value -> {
-			query = value;
-			filterModules();
-		});
-		addRenderableWidget(search);
-
-		int navX = panelLeft + 14;
-		int navY = panelTop + 82;
-		int navButtonWidth = sidebarWidth - 22;
-		int navButtonHeight = compact ? 23 : 26;
 		for (ClientModuleCategory category : ClientModuleCategory.values()) {
-			int y = navY + category.ordinal() * (compact ? 25 : 29);
-			String text = (selected == category ? "●  " : "") + category.title;
-			addRenderableWidget(Button.builder(Component.literal(text), button -> {
-				selected = category;
-				init();
-			}).bounds(navX, y, navButtonWidth, navButtonHeight).build());
-		}
+			int column = category.ordinal();
+			int x = areaLeft + column * (columnWidth + GAP);
+			if (category == ClientModuleCategory.MISC) {
+				search = new EditBox(font, x + 8, areaTop + 39, columnWidth - 16, 20, Component.literal("Search modules"));
+				search.setValue(query);
+				search.setResponder(value -> {
+					query = value;
+					filterModules();
+				});
+				addRenderableWidget(search);
+				addMiscControls(x);
+			}
 
-		addRenderableWidget(Button.builder(Component.literal("Practice Lab"), button ->
-			Minecraft.getInstance().gui.setScreen(new PracticeScreen(this)))
-			.bounds(panelLeft + panelWidth - (compact ? 112 : 132), panelTop + 24, compact ? 96 : 116, 24).build());
-
-		if (selected == ClientModuleCategory.SETTINGS) addProfileControls();
-
-		List<ClientModule> modules = ClientModuleManager.inCategory(selected);
-		for (int i = 0; i < modules.size(); i++) {
-			ClientModule module = modules.get(i);
-			int cardY = moduleTop + i * rowHeight;
-			int buttonWidth = compact ? 54 : 68;
-			Button toggle = Button.builder(Component.literal(module.isEnabled() ? "ON" : "OFF"), button -> {
-				module.setEnabled(!module.isEnabled());
-				button.setMessage(Component.literal(module.isEnabled() ? "ON" : "OFF"));
-			}).bounds(moduleLeft + moduleWidth - buttonWidth, cardY + 7, buttonWidth, 22).build();
-			addRenderableWidget(toggle);
-			moduleToggles.put(module.id(), toggle);
+			List<ClientModule> modules = ClientModuleManager.inCategory(category);
+			for (int i = 0; i < modules.size(); i++) {
+				ClientModule module = modules.get(i);
+				int y = moduleTop() + i * MODULE_ROW;
+				Button toggle = Button.builder(Component.literal(module.name()), button -> {
+					try {
+						module.toggle();
+						button.setMessage(Component.literal(module.name()));
+					} catch (RuntimeException error) {
+						net.attackstudioyt.pvptraining.PVPTraining.LOG.error("Failed to toggle module {}", module.id(), error);
+					}
+				}).bounds(x + 7, y, columnWidth - 14, 23).build();
+				addRenderableWidget(toggle);
+				moduleButtons.put(module.id(), toggle);
+			}
 		}
 		filterModules();
 	}
 
-	private void addProfileControls() {
-		int width = Math.max(1, moduleWidth - 24);
-		int x = moduleLeft + 12;
-		int y = moduleTop + 20;
-		addRenderableWidget(Button.builder(Component.literal("Accent theme  ·  " + ClientPreferences.themeName()), button -> {
+	private int moduleTop() {
+		return areaTop + 68;
+	}
+
+	private void addMiscControls(int x) {
+		int buttonX = x + 8;
+		int buttonWidth = columnWidth - 16;
+		int y = areaTop + 65;
+		addRenderableWidget(Button.builder(Component.literal("Practice Lab"), button ->
+			Minecraft.getInstance().gui.setScreen(new PracticeScreen(this)))
+			.bounds(buttonX, y, buttonWidth, 23).build());
+		y += 29;
+		addRenderableWidget(Button.builder(Component.literal("Theme · " + ClientPreferences.themeName()), button -> {
 			ClientPreferences.theme = (ClientPreferences.theme + 1) % 3;
 			ClientPreferences.save();
 			init();
-		}).bounds(x, y, width, 28).build());
+		}).bounds(buttonX, y, buttonWidth, 23).build());
+		y += 31;
+		addRenderableWidget(Button.builder(Component.literal("Potion warning · " + (ClientPreferences.potionWarningTicks / 20) + "s"), button -> {
+			int[] seconds = { 3, 5, 10, 15, 30, 60 };
+			int current = ClientPreferences.potionWarningTicks / 20;
+			int next = seconds[0];
+			for (int i = 0; i < seconds.length; i++) {
+				if (seconds[i] > current) { next = seconds[i]; break; }
+			}
+			ClientPreferences.potionWarningTicks = ClientPreferences.clampWarningTicks(next * 20);
+			ClientPreferences.save();
+			init();
+		}).bounds(buttonX, y, buttonWidth, 23).build());
+		y += 31;
 
-		int slotWidth = Math.max(1, (width - 12) / 3);
 		for (int i = 0; i < 3; i++) {
 			int slot = i;
-			String label = (selectedProfile == i ? "●  " : "") + "Profile " + (i + 1)
+			String text = (selectedProfile == i ? "● " : "") + "Profile " + (i + 1)
 				+ (ClientPreferences.hasProfile(i) ? " · saved" : " · empty");
-			addRenderableWidget(Button.builder(Component.literal(label), button -> {
+			addRenderableWidget(Button.builder(Component.literal(text), button -> {
 				selectedProfile = slot;
 				init();
-			}).bounds(x + i * (slotWidth + 6), y + 40, slotWidth, 26).build());
+			}).bounds(buttonX, y + i * 27, buttonWidth, 22).build());
 		}
-
+		y += 85;
 		addRenderableWidget(Button.builder(Component.literal("Save profile"), button -> {
 			ClientPreferences.saveProfile(selectedProfile);
+			notice = "Saved profile " + (selectedProfile + 1);
 			init();
-		}).bounds(x, y + 78, (width - 8) / 2, 26).build());
+		}).bounds(buttonX, y, buttonWidth, 22).build());
+		y += 26;
 		addRenderableWidget(Button.builder(Component.literal("Load profile"), button -> {
-			ClientPreferences.loadProfile(selectedProfile);
+			if (ClientPreferences.loadProfile(selectedProfile)) notice = "Loaded profile " + (selectedProfile + 1);
+			else notice = "That profile slot is empty";
 			init();
-		}).bounds(x + (width + 8) / 2, y + 78, (width - 8) / 2, 26).build());
+		}).bounds(buttonX, y, buttonWidth, 22).build());
 	}
 
 	private void filterModules() {
 		String needle = query.strip().toLowerCase(Locale.ROOT);
 		visibleModules = 0;
-		for (ClientModule module : ClientModuleManager.inCategory(selected)) {
-			boolean match = needle.isEmpty() || module.name().toLowerCase(Locale.ROOT).contains(needle)
+		for (ClientModule module : ClientModuleManager.all()) {
+			boolean matches = needle.isEmpty() || module.name().toLowerCase(Locale.ROOT).contains(needle)
 				|| module.description().toLowerCase(Locale.ROOT).contains(needle)
 				|| module.category().title.toLowerCase(Locale.ROOT).contains(needle);
-			Button button = moduleToggles.get(module.id());
+			Button button = moduleButtons.get(module.id());
 			if (button != null) {
-				button.visible = match;
-				button.active = match;
+				button.visible = matches;
+				button.active = matches;
 			}
-			if (match) visibleModules++;
+			if (matches) visibleModules++;
 		}
 	}
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		super.extractBackground(graphics, mouseX, mouseY, delta);
-		graphics.fill(0, 0, width, height, 0xC9000000);
-		graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xFF111720);
-		graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 3, ClientPreferences.accent());
-		int separatorX = panelLeft + (panelWidth < PANEL_WIDTH ? 118 : 148);
-		graphics.fill(separatorX, panelTop + 70, separatorX + 1, panelTop + panelHeight - 16, 0xFF303845);
-		for (ClientModule module : ClientModuleManager.inCategory(selected)) {
-			if (isVisible(module)) {
-				int y = moduleTop + rowIndex(module) * rowHeight;
-				graphics.fill(moduleLeft, y, moduleLeft + moduleWidth, y + rowHeight - 5, 0xFF181F29);
-			}
+		graphics.fill(0, 0, width, height, 0x1F07050C);
+		for (ClientModuleCategory category : ClientModuleCategory.values()) {
+			int x = areaLeft + category.ordinal() * (columnWidth + GAP);
+			fillRounded(graphics, x + 2, areaTop + 3, columnWidth, areaHeight, PANEL_RADIUS + 1, 0x65000000);
+			fillRounded(graphics, x, areaTop, columnWidth, areaHeight, PANEL_RADIUS, 0xE00D0913);
+			fillRounded(graphics, x, areaTop, columnWidth, 31, PANEL_RADIUS, 0xEF160D20);
+			graphics.fill(x + 4, areaTop + 29, x + columnWidth - 4, areaTop + 31, ClientPreferences.accent());
 		}
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
-		boolean compact = panelWidth < PANEL_WIDTH || panelHeight < PANEL_HEIGHT;
-		int sidebarWidth = compact ? 118 : 148;
-		int textX = panelLeft + sidebarWidth + 20;
-		graphics.text(font, "PVPTRAINING  /  CLIENT MODULES", panelLeft + 18, panelTop + 20, ClientPreferences.accent(), true);
-		graphics.text(font, "26.3 FABRIC  ·  READ-ONLY TRAINING TOOLS", panelLeft + 18, panelTop + 40, 0xFF9BA7B7, true);
-		graphics.text(font, "MODULES", panelLeft + 18, panelTop + 66, 0xFF7D8998, true);
-		graphics.text(font, "SEARCH", textX, panelTop + 51, 0xFF9BA7B7, true);
-		graphics.text(font, "Controls → Key Binds changes module shortcuts.", textX, panelTop + 91, 0xFF7D8998, true);
+		for (ClientModuleCategory category : ClientModuleCategory.values()) {
+			int x = areaLeft + category.ordinal() * (columnWidth + GAP);
+			graphics.text(font, category.title.toUpperCase(Locale.ROOT), x + 8, areaTop + 11, 0xFFE5D9EB, true);
+			if (category == ClientModuleCategory.MISC) {
+				graphics.text(font, "SEARCH", x + 8, areaTop + 31, 0xFFB7A9C0, true);
+				if (query.isBlank()) graphics.text(font, "Find a module", x + 12, areaTop + 45, 0xFF807487, false);
+			}
+		}
 
-		List<ClientModule> modules = ClientModuleManager.inCategory(selected);
-		for (ClientModule module : modules) {
+		for (ClientModule module : ClientModuleManager.all()) {
 			if (!isVisible(module)) continue;
-			int y = moduleTop + rowIndex(module) * rowHeight;
-			graphics.text(font, module.name(), moduleLeft + 10, y + 9, 0xFFFFFFFF, true);
-			graphics.text(font, module.description(), moduleLeft + 10, y + 26, 0xFFADB8C7, true);
-			String key = "Key: " + module.keyMapping().getTranslatedKeyMessage().getString();
-			graphics.text(font, key, moduleLeft + 10, y + 42, 0xFF778394, true);
+			Button button = moduleButtons.get(module.id());
+			if (button == null || !button.visible) continue;
+			int textColor = module.isEnabled() ? ClientPreferences.accent() : 0xFFA39AA9;
+			graphics.text(font, module.isEnabled() ? "ON" : "OFF", button.getX() + button.getWidth() - 32,
+				button.getY() + 7, textColor, true);
+			int panelX = areaLeft + module.category().ordinal() * (columnWidth + GAP);
+			int dot = module.isEnabled() ? 0xFF9BEA8A : 0xFFEE687D;
+			graphics.fill(panelX + columnWidth - 13, button.getY() + 10, panelX + columnWidth - 9, button.getY() + 14, dot);
 		}
-		if (visibleModules == 0 && selected != ClientModuleCategory.SETTINGS) {
-			String message = query.isBlank() ? "No modules in this category. Use Practice Lab for repeatable sessions."
-				: "No matching modules. Try another search or category.";
-			graphics.text(font, message, textX, moduleTop + 14, 0xFFADB8C7, true);
+		if (visibleModules == 0 && !query.isBlank()) {
+			int x = areaLeft + 4 * (columnWidth + GAP) + 8;
+			graphics.text(font, "No matches", x, moduleTop() + 7, 0xFFB7A9C0, true);
 		}
-		if (selected == ClientModuleCategory.SETTINGS) {
-			graphics.text(font, "UI PREFERENCES", moduleLeft + 12, moduleTop - 4, 0xFFADB8C7, true);
-			graphics.text(font, "Profiles save module toggles and theme locally.", moduleLeft + 12, moduleTop + 126, 0xFF7D8998, true);
+		if (!notice.isEmpty()) {
+			int x = areaLeft + 4 * (columnWidth + GAP) + 8;
+			graphics.text(font, notice, x, areaTop + areaHeight - 17, ClientPreferences.accent(), true);
 		}
-
-		int footerY = panelTop + panelHeight - 30;
-		graphics.text(font, "Profiles and accent theme", panelLeft + 18, footerY, 0xFF7D8998, true);
-		graphics.text(font, "Right Shift opens this menu  ·  Escape closes", panelLeft + panelWidth - 282, footerY, 0xFF7D8998, true);
 	}
 
 	private boolean isVisible(ClientModule module) {
@@ -200,8 +204,32 @@ final class ClientClickScreen extends Screen {
 			|| module.category().title.toLowerCase(Locale.ROOT).contains(needle);
 	}
 
-	private int rowIndex(ClientModule module) {
-		return ClientModuleManager.inCategory(selected).indexOf(module);
+	private static void fillRounded(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int radius, int color) {
+		int r = Math.min(radius, Math.min(width / 2, height / 2));
+		for (int row = 0; row < r; row++) {
+			int offset = r - 1 - row;
+			int inset = r - (int) Math.sqrt((double) r * r - (double) offset * offset);
+			graphics.fill(x + inset, y + row, x + width - inset, y + row + 1, color);
+			graphics.fill(x + inset, y + height - row - 1, x + width - inset, y + height - row, color);
+		}
+		graphics.fill(x, y + r, x + width, y + height - r, color);
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+			double mouseX = event.x();
+			double mouseY = event.y();
+			for (ClientModule module : ClientModuleManager.all()) {
+				Button button = moduleButtons.get(module.id());
+				if (button != null && button.visible && mouseX >= button.getX() && mouseX < button.getX() + button.getWidth()
+					&& mouseY >= button.getY() && mouseY < button.getY() + button.getHeight()) {
+					Minecraft.getInstance().gui.setScreen(new ModuleSettingsScreen(this, module));
+					return true;
+				}
+			}
+		}
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override

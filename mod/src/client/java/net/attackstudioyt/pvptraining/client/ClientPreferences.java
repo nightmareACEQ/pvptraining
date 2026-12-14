@@ -9,18 +9,28 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** Persisted, local-only visual preferences and three editable client profiles. */
+/** Versioned, local-only module settings and three editable client profiles. */
 final class ClientPreferences {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pvptraining-client.json");
-	private static final int[] ACCENTS = { 0xFFFFB23E, 0xFF53D6CF, 0xFFB794F6 };
-	private static final String[] THEME_NAMES = { "Amber", "Tide", "Violet" };
+	private static final int[] ACCENTS = { 0xFFE56CCF, 0xFFB86BE8, 0xFF62C9D4 };
+	private static final String[] THEME_NAMES = { "Pink", "Purple", "Aqua" };
+
 	static boolean combatHudEnabled = true;
+	static boolean combatShowWeapon = true;
 	static boolean rangeHudEnabled = true;
+	static int rangePrecision = 2;
 	static boolean movementHudEnabled = true;
+	static boolean movementPerSecond = true;
 	static boolean weaponHudEnabled;
+	static boolean weaponShowItem = true;
+	static boolean potionHudEnabled = true;
+	static int potionWarningTicks = 200;
+	static boolean playerHudEnabled = true;
+	static boolean playerShowArmor = true;
+	static boolean playerShowHeldItem = true;
 	static int theme;
-	private static Profile[] profiles = new Profile[3];
+	private static final Profile[] profiles = new Profile[3];
 
 	private ClientPreferences() {}
 
@@ -30,22 +40,33 @@ final class ClientPreferences {
 			if (!Files.exists(FILE)) return;
 			JsonObject json = GSON.fromJson(Files.readString(FILE), JsonObject.class);
 			if (json == null) return;
-			if (json.has("combatHudEnabled")) combatHudEnabled = json.get("combatHudEnabled").getAsBoolean();
-			if (json.has("rangeHudEnabled")) rangeHudEnabled = json.get("rangeHudEnabled").getAsBoolean();
-			if (json.has("movementHudEnabled")) movementHudEnabled = json.get("movementHudEnabled").getAsBoolean();
-			if (json.has("weaponHudEnabled")) weaponHudEnabled = json.get("weaponHudEnabled").getAsBoolean();
-			if (json.has("theme")) theme = Math.floorMod(json.get("theme").getAsInt(), ACCENTS.length);
+			combatHudEnabled = bool(json, "combatHudEnabled", combatHudEnabled);
+			combatShowWeapon = bool(json, "combatShowWeapon", combatShowWeapon);
+			rangeHudEnabled = bool(json, "rangeHudEnabled", rangeHudEnabled);
+			rangePrecision = Math.max(1, Math.min(3, integer(json, "rangePrecision", rangePrecision)));
+			movementHudEnabled = bool(json, "movementHudEnabled", movementHudEnabled);
+			movementPerSecond = bool(json, "movementPerSecond", movementPerSecond);
+			weaponHudEnabled = bool(json, "weaponHudEnabled", weaponHudEnabled);
+			weaponShowItem = bool(json, "weaponShowItem", weaponShowItem);
+			potionHudEnabled = bool(json, "potionHudEnabled", potionHudEnabled);
+			potionWarningTicks = clampWarningTicks(integer(json, "potionWarningTicks", potionWarningTicks));
+			playerHudEnabled = bool(json, "playerHudEnabled", playerHudEnabled);
+			playerShowArmor = bool(json, "playerShowArmor", playerShowArmor);
+			playerShowHeldItem = bool(json, "playerShowHeldItem", playerShowHeldItem);
+			theme = Math.floorMod(integer(json, "theme", theme), ACCENTS.length);
 			if (json.has("profiles") && json.get("profiles").isJsonArray()) {
 				JsonArray saved = json.getAsJsonArray("profiles");
 				for (int i = 0; i < Math.min(saved.size(), profiles.length); i++) {
 					if (!saved.get(i).isJsonObject()) continue;
 					JsonObject item = saved.get(i).getAsJsonObject();
 					profiles[i] = new Profile(
-						item.has("combatHudEnabled") && item.get("combatHudEnabled").getAsBoolean(),
-						item.has("rangeHudEnabled") && item.get("rangeHudEnabled").getAsBoolean(),
-						!item.has("movementHudEnabled") || item.get("movementHudEnabled").getAsBoolean(),
-						item.has("weaponHudEnabled") && item.get("weaponHudEnabled").getAsBoolean(),
-						item.has("theme") ? Math.floorMod(item.get("theme").getAsInt(), ACCENTS.length) : 0);
+						bool(item, "combatHudEnabled", true), bool(item, "combatShowWeapon", true),
+						bool(item, "rangeHudEnabled", true), Math.max(1, Math.min(3, integer(item, "rangePrecision", 2))),
+						bool(item, "movementHudEnabled", true), bool(item, "movementPerSecond", true),
+						bool(item, "weaponHudEnabled", false), bool(item, "weaponShowItem", true),
+						bool(item, "potionHudEnabled", true), clampWarningTicks(integer(item, "potionWarningTicks", 200)),
+						bool(item, "playerHudEnabled", true), bool(item, "playerShowArmor", true),
+						bool(item, "playerShowHeldItem", true), Math.floorMod(integer(item, "theme", 0), ACCENTS.length));
 				}
 			}
 		} catch (Exception e) {
@@ -53,34 +74,46 @@ final class ClientPreferences {
 		}
 	}
 
-	static int accent() {
-		return ACCENTS[Math.floorMod(theme, ACCENTS.length)];
-	}
-
-	static String themeName() {
-		return THEME_NAMES[Math.floorMod(theme, THEME_NAMES.length)];
-	}
-
-	static boolean hasProfile(int slot) {
-		return profiles[slot] != null;
-	}
+	static int accent() { return ACCENTS[Math.floorMod(theme, ACCENTS.length)]; }
+	static String themeName() { return THEME_NAMES[Math.floorMod(theme, THEME_NAMES.length)]; }
+	static boolean hasProfile(int slot) { return slot >= 0 && slot < profiles.length && profiles[slot] != null; }
 
 	static void saveProfile(int slot) {
-		profiles[slot] = new Profile(combatHudEnabled, rangeHudEnabled, movementHudEnabled, weaponHudEnabled, theme);
+		if (slot < 0 || slot >= profiles.length) return;
+		profiles[slot] = snapshot();
 		save();
 	}
 
 	static boolean loadProfile(int slot) {
-		Profile profile = profiles[slot];
-		if (profile == null) return false;
-		combatHudEnabled = profile.combatHudEnabled;
-		rangeHudEnabled = profile.rangeHudEnabled;
-		movementHudEnabled = profile.movementHudEnabled;
-		weaponHudEnabled = profile.weaponHudEnabled;
-		theme = profile.theme;
-		CombatHud.setEnabled(combatHudEnabled, false);
+		if (!hasProfile(slot)) return false;
+		apply(profiles[slot]);
 		save();
 		return true;
+	}
+
+	private static Profile snapshot() {
+		return new Profile(combatHudEnabled, combatShowWeapon, rangeHudEnabled, rangePrecision,
+			movementHudEnabled, movementPerSecond, weaponHudEnabled, weaponShowItem,
+			potionHudEnabled, potionWarningTicks, playerHudEnabled, playerShowArmor, playerShowHeldItem, theme);
+	}
+
+	private static void apply(Profile p) {
+		combatHudEnabled = p.combatHudEnabled;
+		combatShowWeapon = p.combatShowWeapon;
+		rangeHudEnabled = p.rangeHudEnabled;
+		rangePrecision = p.rangePrecision;
+		movementHudEnabled = p.movementHudEnabled;
+		movementPerSecond = p.movementPerSecond;
+		weaponHudEnabled = p.weaponHudEnabled;
+		weaponShowItem = p.weaponShowItem;
+		potionHudEnabled = p.potionHudEnabled;
+		potionWarningTicks = p.potionWarningTicks;
+		playerHudEnabled = p.playerHudEnabled;
+		playerShowArmor = p.playerShowArmor;
+		playerShowHeldItem = p.playerShowHeldItem;
+		theme = p.theme;
+		CombatHud.setEnabled(combatHudEnabled, false);
+		CombatHud.invalidateSnapshot();
 	}
 
 	static void save() {
@@ -88,23 +121,14 @@ final class ClientPreferences {
 		try {
 			Files.createDirectories(FILE.getParent());
 			JsonObject json = new JsonObject();
-			json.addProperty("schema", 3);
-			json.addProperty("combatHudEnabled", combatHudEnabled);
-			json.addProperty("rangeHudEnabled", rangeHudEnabled);
-			json.addProperty("movementHudEnabled", movementHudEnabled);
-			json.addProperty("weaponHudEnabled", weaponHudEnabled);
-			json.addProperty("theme", theme);
+			json.addProperty("schema", 5);
+			writeProfile(json, snapshot());
 			JsonArray saved = new JsonArray();
 			for (Profile profile : profiles) {
-				if (profile == null) {
-					saved.add(com.google.gson.JsonNull.INSTANCE);
-				} else {
+				if (profile == null) saved.add(com.google.gson.JsonNull.INSTANCE);
+				else {
 					JsonObject item = new JsonObject();
-					item.addProperty("combatHudEnabled", profile.combatHudEnabled);
-					item.addProperty("rangeHudEnabled", profile.rangeHudEnabled);
-					item.addProperty("movementHudEnabled", profile.movementHudEnabled);
-					item.addProperty("weaponHudEnabled", profile.weaponHudEnabled);
-					item.addProperty("theme", profile.theme);
+					writeProfile(item, profile);
 					saved.add(item);
 				}
 			}
@@ -125,5 +149,35 @@ final class ClientPreferences {
 		}
 	}
 
-	private record Profile(boolean combatHudEnabled, boolean rangeHudEnabled, boolean movementHudEnabled, boolean weaponHudEnabled, int theme) {}
+	private static void writeProfile(JsonObject json, Profile p) {
+		json.addProperty("combatHudEnabled", p.combatHudEnabled);
+		json.addProperty("combatShowWeapon", p.combatShowWeapon);
+		json.addProperty("rangeHudEnabled", p.rangeHudEnabled);
+		json.addProperty("rangePrecision", p.rangePrecision);
+		json.addProperty("movementHudEnabled", p.movementHudEnabled);
+		json.addProperty("movementPerSecond", p.movementPerSecond);
+		json.addProperty("weaponHudEnabled", p.weaponHudEnabled);
+		json.addProperty("weaponShowItem", p.weaponShowItem);
+		json.addProperty("potionHudEnabled", p.potionHudEnabled);
+		json.addProperty("potionWarningTicks", p.potionWarningTicks);
+		json.addProperty("playerHudEnabled", p.playerHudEnabled);
+		json.addProperty("playerShowArmor", p.playerShowArmor);
+		json.addProperty("playerShowHeldItem", p.playerShowHeldItem);
+		json.addProperty("theme", p.theme);
+	}
+
+	private static boolean bool(JsonObject json, String key, boolean fallback) {
+		return json.has(key) ? json.get(key).getAsBoolean() : fallback;
+	}
+
+	private static int integer(JsonObject json, String key, int fallback) {
+		return json.has(key) ? json.get(key).getAsInt() : fallback;
+	}
+
+	static int clampWarningTicks(int ticks) { return Math.max(40, Math.min(1200, ticks)); }
+
+	private record Profile(boolean combatHudEnabled, boolean combatShowWeapon, boolean rangeHudEnabled, int rangePrecision,
+		boolean movementHudEnabled, boolean movementPerSecond, boolean weaponHudEnabled, boolean weaponShowItem,
+		boolean potionHudEnabled, int potionWarningTicks, boolean playerHudEnabled, boolean playerShowArmor,
+		boolean playerShowHeldItem, int theme) {}
 }

@@ -29,7 +29,7 @@ final class ClientModuleManager {
 			ClientModuleCategory.COMBAT, InputConstants.KEY_H, () -> ClientPreferences.combatHudEnabled,
 			value -> CombatHud.setEnabled(value, true), category);
 		register("target_range", "Target Range", "Eye-to-hitbox distance for the vanilla targeted entity in the practice world.",
-			ClientModuleCategory.VISUALS, InputConstants.KEY_G, () -> ClientPreferences.rangeHudEnabled, value -> {
+			ClientModuleCategory.RENDER, InputConstants.KEY_G, () -> ClientPreferences.rangeHudEnabled, value -> {
 				ClientPreferences.rangeHudEnabled = value;
 				ClientPreferences.save();
 			}, category);
@@ -39,8 +39,18 @@ final class ClientModuleManager {
 				ClientPreferences.save();
 			}, category);
 		register("weapon_timing", "Weapon Timing", "Held-item information and vanilla attack-cooldown progress.",
-			ClientModuleCategory.WEAPONS, InputConstants.KEY_N, () -> ClientPreferences.weaponHudEnabled, value -> {
+			ClientModuleCategory.COMBAT, InputConstants.KEY_N, () -> ClientPreferences.weaponHudEnabled, value -> {
 				ClientPreferences.weaponHudEnabled = value;
+				ClientPreferences.save();
+			}, category);
+		register("potion_tracker", "Potion Tracker", "Your active effects with a configurable low-time warning.",
+			ClientModuleCategory.PLAYER, InputConstants.KEY_P, () -> ClientPreferences.potionHudEnabled, value -> {
+				ClientPreferences.potionHudEnabled = value;
+				ClientPreferences.save();
+			}, category);
+		register("player_status", "Player Status", "Your actual health, absorption, armor and selected item.",
+			ClientModuleCategory.PLAYER, InputConstants.KEY_I, () -> ClientPreferences.playerHudEnabled, value -> {
+				ClientPreferences.playerHudEnabled = value;
 				ClientPreferences.save();
 			}, category);
 	}

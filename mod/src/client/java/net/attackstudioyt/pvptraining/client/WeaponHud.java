@@ -27,11 +27,12 @@ final class WeaponHud {
 		int percent = Math.round(client.player.getAttackStrengthScale(1.0F) * 100.0F);
 		int x = 8;
 		int y = 201;
-		int width = Math.max(170, client.font.width(held) + 20);
-		graphics.fill(x, y, x + width, y + 38, 0xA0101218);
-		graphics.fill(x, y, x + 2, y + 38, ClientPreferences.accent());
+		int height = ClientPreferences.weaponShowItem ? 38 : 29;
+		int width = Math.max(170, ClientPreferences.weaponShowItem ? client.font.width(held) + 20 : 170);
+		graphics.fill(x, y, x + width, y + height, 0xA0101218);
+		graphics.fill(x, y, x + 2, y + height, ClientPreferences.accent());
 		graphics.text(client.font, "WEAPON TIMING  ·  TRAINING", x + 8, y + 5, ClientPreferences.accent(), true);
-		graphics.text(client.font, held, x + 8, y + 18, 0xFFFFFFFF, true);
-		graphics.text(client.font, "Vanilla attack cooldown  " + percent + "%", x + 8, y + 28, 0xFFB9C3D0, true);
+		if (ClientPreferences.weaponShowItem) graphics.text(client.font, held, x + 8, y + 18, 0xFFFFFFFF, true);
+		graphics.text(client.font, "Vanilla attack cooldown  " + percent + "%", x + 8, y + (ClientPreferences.weaponShowItem ? 28 : 18), 0xFFB9C3D0, true);
 	}
 }

@@ -32,6 +32,8 @@ public class PVPTrainingClient implements ClientModInitializer {
 		TargetRangeHud.initialize();
 		MovementHud.initialize();
 		WeaponHud.initialize();
+		PotionHud.initialize();
+		PlayerInfoHud.initialize();
 		KeyMapping.Category menuCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pvptraining", "menu"));
 		openMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.pvptraining.open_menu_right_shift", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, menuCategory));

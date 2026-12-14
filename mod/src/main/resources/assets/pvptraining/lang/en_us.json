@@ -7,6 +7,8 @@
   "key.pvptraining.module.target_range": "Toggle Target Range",
   "key.pvptraining.module.movement_readout": "Toggle Movement Readout",
   "key.pvptraining.module.weapon_timing": "Toggle Weapon Timing",
+  "key.pvptraining.module.potion_tracker": "Toggle Potion Tracker",
+  "key.pvptraining.module.player_status": "Toggle Player Status",
   "key.pvptraining.toggle_combat_hud": "Toggle combat analysis HUD",
   "text.pvptraining.combat_hud.enabled": "Combat analysis HUD enabled",
   "text.pvptraining.combat_hud.disabled": "Combat analysis HUD disabled"
