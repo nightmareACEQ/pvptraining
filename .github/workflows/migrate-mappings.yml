@@ -1,0 +1,38 @@
+name: Migrate Minecraft sources to Mojang mappings
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out active branch
+        uses: actions/checkout@v4
+        with:
+          ref: arena/8fea08ca-pvptraining
+
+      - name: Set up Java 21 for the current 1.21.11 build
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Migrate Yarn sources to official Mojang names on 1.21.11
+        working-directory: mod
+        run: ./gradlew --no-daemon migrateMappings --input src/main/java --output src/main/java --mappings "net.minecraft:mappings:1.21.11" --overrideInputsIHaveABackup
+
+      - name: Commit migrated source names to the active branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mod/src/main/java
+          if git diff --cached --quiet; then
+            echo "Mapping migration made no source changes."
+          else
+            git commit -m "Migrate Minecraft references to Mojang names"
+            git push origin HEAD:arena/8fea08ca-pvptraining
+          fi
