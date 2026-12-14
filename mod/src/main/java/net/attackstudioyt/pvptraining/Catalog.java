@@ -16,6 +16,7 @@ public final class Catalog {
 		public String id;
 		public String name;
 		public int difficulty;
+		public String blurb;
 	}
 
 	public static final class Mastery {
@@ -30,6 +31,7 @@ public final class Catalog {
 		public String name;
 		public String kind;
 		public String parent;
+		public String summary;
 		public List<Drill> drills;
 	}
 
