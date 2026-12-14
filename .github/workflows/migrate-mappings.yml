@@ -26,7 +26,18 @@ jobs:
 
       - name: Migrate Yarn sources to official Mojang names on 1.21.11
         working-directory: mod
-        run: ./gradlew --no-daemon migrateMappings --input src/main/java --output src/main/java --mappings "net.minecraft:mappings:1.21.11" --overrideInputsIHaveABackup
+        shell: bash
+        run: |
+          set +e
+          ./gradlew --no-daemon migrateMappings --input src/main/java --output src/main/java --mappings "net.minecraft:mappings:1.21.11" --overrideInputsIHaveABackup > migration.log 2>&1
+          result=$?
+          if [ "$result" -ne 0 ]; then
+            echo "### Mapping migration output (last 60 lines)" >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 migration.log >> "$GITHUB_STEP_SUMMARY"
+            message=$(tail -n 12 migration.log | tr '\\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')
+            echo "::error title=Gradle migration failed::$message"
+          fi
+          exit "$result"
 
       - name: Commit migrated source names to the active branch
         run: |
