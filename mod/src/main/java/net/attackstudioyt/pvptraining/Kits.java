@@ -162,7 +162,7 @@ public final class Kits {
 
 	private static ItemStack loadedCrossbow() {
 		ItemStack crossbow = tough(new ItemStack(Items.CROSSBOW));
-		crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+		crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.ofNonEmpty(List.of(ItemStackTemplate.fromNonEmptyStack(new ItemStack(Items.ARROW)))));
 		return crossbow;
 	}
 
