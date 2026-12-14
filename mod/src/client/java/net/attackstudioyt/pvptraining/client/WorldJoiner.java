@@ -12,12 +12,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -47,11 +45,11 @@ final class WorldJoiner {
 			}
 			WorldOpenFlows loader = client.createWorldOpenFlows();
 			if (client.getLevelSource().levelExists(PVPTraining.WORLD_NAME)) {
-				loader.openWorld(PVPTraining.WORLD_NAME, () -> client.setScreen(new TitleScreen()));
+				loader.openWorld(PVPTraining.WORLD_NAME, () -> client.gui.setScreen(new TitleScreen()));
 			} else {
-				LevelSettings info = new LevelSettings(PVPTraining.WORLD_NAME, GameType.SURVIVAL, false, Difficulty.NORMAL, true,
-					new GameRules(FeatureFlags.DEFAULT_FLAGS), WorldDataConfiguration.DEFAULT);
-				loader.createFreshLevel(PVPTraining.WORLD_NAME, info, new WorldOptions(0L, false, false), voidDimensions(), client.screen);
+LevelSettings info = new LevelSettings(PVPTraining.WORLD_NAME, GameType.SURVIVAL,
+						new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT);
+				loader.createFreshLevel(PVPTraining.WORLD_NAME, info, new WorldOptions(0L, false, false), voidDimensions(), client.gui.screen());
 			}
 		} catch (Exception e) {
 			PVPTraining.LOG.error("Could not open the practice world", e);
