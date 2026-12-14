@@ -1,6 +1,6 @@
 # PVPTraining
 
-A combat masterclass for Minecraft Java **26.3 (Fabric)**: a desktop app for Windows and macOS plus a client-side mod. Start Minecraft with the mod and press **O** to open the in-game PVPTraining menu (rebindable under Options → Controls). Enter the practice world and choose a drill or bot duel there; the desktop app is optional.
+A combat masterclass for Minecraft Java **26.3 (Fabric)**: a desktop app for Windows and macOS plus a client-side mod. Start Minecraft with the mod and press **Right Shift** to open the in-game PVPTraining menu (rebindable under Options → Controls). Enter the practice world and choose a drill or bot duel there; the desktop app is optional.
 
 Website and downloads: https://attackstudios.github.io/pvptraining/
 

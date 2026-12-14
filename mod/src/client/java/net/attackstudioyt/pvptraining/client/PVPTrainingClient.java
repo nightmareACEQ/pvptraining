@@ -29,7 +29,7 @@ public class PVPTrainingClient implements ClientModInitializer {
 		CombatHud.initialize();
 		KeyMapping.Category menuCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pvptraining", "menu"));
 		openMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-			"key.pvptraining.open_menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, menuCategory));
+			"key.pvptraining.open_menu_right_shift", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, menuCategory));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
 			try {
 				bridge = BridgeServer.open(PVPTrainingClient::handle);

@@ -71,7 +71,7 @@ public class PVPTraining implements ModInitializer {
 			Vec3 hub = Arena.HUB.center();
 			player.teleportTo(server.overworld(), hub.x, hub.y, hub.z, Set.of(), 0, 0, true);
 			signsDueAt = server.getTickCount() + 40; // once the hub chunk and its entities are loaded
-			player.sendSystemMessage(Component.literal("PVPTraining: ").withStyle(ChatFormatting.GOLD).append(Component.literal("press O for the in-game menu, or use /pvpt.").withStyle(ChatFormatting.GRAY)));
+			player.sendSystemMessage(Component.literal("PVPTraining: ").withStyle(ChatFormatting.GOLD).append(Component.literal("press Right Shift for the in-game menu, or use /pvpt.").withStyle(ChatFormatting.GRAY)));
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			if (!(handler.player instanceof BotPlayer)) SessionManager.stop();
@@ -136,7 +136,7 @@ public class PVPTraining implements ModInitializer {
 		commands.performPrefixedCommand(source, "kill @e[type=minecraft:text_display,tag=pvpt_sign]");
 		String[][] lines = {
 			{ "105.2", "4", "{text:\"PVPTraining\",color:\"gold\",bold:true}" },
-			{ "103.9", "1.7", "{text:\"Press O for the in-game training menu\",color:\"white\"}" },
+			{ "103.9", "1.7", "{text:\"Press Right Shift for the training menu\",color:\"white\"}" },
 			{ "103.2", "1.1", "{text:\"Pick a drill or duel there — no app needed\",color:\"gray\"}" },
 			{ "102.7", "1.1", "{text:\"Your own hotbar: /kit edit mace, arrange it, /kit save main mace\",color:\"gray\"}" },
 		};

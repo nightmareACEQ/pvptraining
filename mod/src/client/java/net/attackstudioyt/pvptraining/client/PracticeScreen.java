@@ -144,7 +144,7 @@ final class PracticeScreen extends Screen {
 		Minecraft client = Minecraft.getInstance();
 
 		graphics.text(font, "PVPTraining", left + 20, top + 17, 0xFFFFC76A, true);
-		graphics.text(font, "PRACTICE LAB  ·  PRESS O ANYTIME", left + 20, top + 36, 0xFF9BA7B7, true);
+		graphics.text(font, compact() ? "RIGHT SHIFT: MENU" : "PRACTICE LAB  ·  RIGHT SHIFT OPENS MENU", left + 20, top + 36, 0xFF9BA7B7, true);
 
 		Catalog.Mode mode = Catalog.get().mode(modeId);
 		graphics.text(font, mode.name.toUpperCase(), mainX, top + 19, 0xFFFFFFFF, true);

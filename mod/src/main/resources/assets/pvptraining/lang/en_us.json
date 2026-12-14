@@ -1,7 +1,7 @@
 {
   "key.category.pvptraining.combat": "PVPTraining: Combat analysis",
   "key.category.pvptraining.menu": "PVPTraining",
-  "key.pvptraining.open_menu": "Open PVPTraining menu",
+  "key.pvptraining.open_menu_right_shift": "Open PVPTraining menu",
   "key.pvptraining.toggle_combat_hud": "Toggle combat analysis HUD",
   "text.pvptraining.combat_hud.enabled": "Combat analysis HUD enabled",
   "text.pvptraining.combat_hud.disabled": "Combat analysis HUD disabled"
