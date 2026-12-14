@@ -101,7 +101,7 @@ public final class SessionManager {
 
 		for (String id : unlocked) {
 			String name = Catalog.get().mode(id).name;
-			s.player.displayClientMessage(Component.literal("Skill branch unlocked: " + name).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), false);
+			s.player.sendSystemMessage(Component.literal("Skill branch unlocked: " + name).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
 			s.world.playSound(null, s.player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 1);
 		}
 	}

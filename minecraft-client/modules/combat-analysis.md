@@ -25,7 +25,7 @@ A damage event is not guaranteed to equal one mouse click or one swing: explosio
 ```json
 {
   "schema": 1,
-  "minecraft": "1.21.11",
+  "minecraft": "26.3",
   "startedAt": "ISO-8601 timestamp",
   "endedAt": "ISO-8601 timestamp",
   "durationTicks": 1234,

@@ -1,6 +1,6 @@
 # PVPTraining
 
-A combat masterclass for Minecraft Java **1.21.11 (Fabric)**: a desktop app for Windows and macOS plus a client-side mod. Start Minecraft with the mod, press **Connect** in the app, and you are dropped into a ready-made practice world with bots, drills and duels.
+A combat masterclass for Minecraft Java **26.3 (Fabric)**: a desktop app for Windows and macOS plus a client-side mod. Start Minecraft with the mod, press **Connect** in the app, and you are dropped into a ready-made practice world with bots, drills and duels.
 
 Website and downloads: https://attackstudios.github.io/pvptraining/
 
@@ -8,7 +8,7 @@ Website and downloads: https://attackstudios.github.io/pvptraining/
 
 | Folder | What it is |
 | --- | --- |
-| `mod/` | Fabric 1.21.11 mod (Yarn, Loom 1.16, Java 21). Hosts the local bridge, creates the practice world, builds the arenas, runs the bots and sessions. Fabric API and Java-WebSocket are nested, so players install one jar. |
+| `mod/` | Fabric 26.3 mod (Mojang names, Loom 1.18.2, Java 25). Hosts the local bridge, creates the practice world, builds the arenas, runs the bots and sessions. Fabric API and Java-WebSocket are nested, so players install one jar. |
 | `app/` | Electron app. Launcher onboarding (Dawn, Lunar, Modrinth App, Other), brand-styled install guides, one-click connect, live session panel, skill tree, progress, synthesized sound effects. |
 | `shared/catalog.json` | Single source of truth for gamemodes, drills, medal targets, bot tiers and mastery rules. `app/tools/sync.mjs` copies it into both the app and the mod. |
 | `site/` | The GitHub Pages site. |
@@ -54,13 +54,13 @@ The same sessions can be started in game without the app:
 
 ## Auto update
 
-On every launch the app asks the GitHub API for the latest release of this repository. A newer mod jar is downloaded and copied into every mods folder the app previously installed into. A newer app build is downloaded in the background and applied on "Restart to update" or when the app is closed: Windows runs the NSIS installer silently, macOS swaps its own bundle (the builds are unsigned, so Squirrel is not an option). Downloads are verified against the SHA-256 digest GitHub publishes for each asset. Release assets must keep these exact names: `pvptraining-mc1.21.11.jar`, `PVPTraining-win-x64.exe`, `PVPTraining-mac-arm64.zip`, `PVPTraining-mac-x64.zip`.
+On every launch the app asks the GitHub API for the latest release of this repository. A newer mod jar is downloaded and copied into every mods folder the app previously installed into. A newer app build is downloaded in the background and applied on "Restart to update" or when the app is closed: Windows runs the NSIS installer silently, macOS swaps its own bundle (the builds are unsigned, so Squirrel is not an option). Downloads are verified against the SHA-256 digest GitHub publishes for each asset. Release assets must keep these exact names: `pvptraining-mc26.3.jar`, `PVPTraining-win-x64.exe`, `PVPTraining-mac-arm64.zip`, `PVPTraining-mac-x64.zip`.
 
 ## Building
 
 ```sh
 # mod
-cd mod && ./gradlew build            # -> mod/build/libs/pvptraining-<ver>+mc1.21.11.jar
+cd mod && ./gradlew build            # -> mod/build/libs/pvptraining-<ver>+mc26.3.jar
 ./gradlew runClient                  # dev client, logs every hit (-Dpvptraining.debug=true)
 
 # app
@@ -74,7 +74,7 @@ npm run shots                        # render every screen to PNG with sample da
 
 ## Version lock
 
-`fabric.mod.json` depends on exactly `minecraft: 1.21.11`, so Fabric refuses to load the mod on any other version. The version indicator in the app is deliberately greyed out and non-interactive until more versions exist.
+`fabric.mod.json` restricts Minecraft to the 26.3 release line and requires Java 25, Fabric Loader 0.20.1+, and Fabric API 0.166.2+26.3. The version indicator in the app is deliberately greyed out and non-interactive until more versions exist.
 
 ## Bots
 
@@ -84,6 +84,6 @@ Bots are real server-side players with no client (`BotPlayer`), modelled on the 
 
 The client now has a read-only analysis overlay for active practice sessions. Press **H** to toggle it (rebind under Options → Controls → PVPTraining: Combat analysis). It shows session-attributed positive damage events, damage total, mean ticks between such events and the most-used held item. The overlay preference is saved in `config/pvptraining-client.json`. Completed or interrupted session reports are written locally to `~/.pvptraining/reports/` as JSON; they contain session timing/result and a bounded recent damage-event sample, not the account UUID or multiplayer server history. These are damage-event observations, not click accuracy, crit detection, or an anti-cheat verdict. Some existing drill explosion paths use proxy attribution when vanilla does not preserve an attacker reference.
 
-The technical research index, version-specific mechanics notes, client architecture and validation gaps are in [`minecraft-client/`](minecraft-client/README.md). The mod remains pinned to Minecraft 1.21.11. Java compilation and real-client testing have not yet been completed in this environment; see the test plan before treating this change as release-ready.
+The technical research index, version-specific mechanics notes, client architecture and validation gaps are in [`minecraft-client/`](minecraft-client/README.md). The mod remains pinned to Minecraft 26.3. Java compilation and real-client testing have not yet been completed in this environment; see the test plan before treating this change as release-ready.
 
 Not affiliated with Mojang, Microsoft, Dawn, Lunar Client or Modrinth.

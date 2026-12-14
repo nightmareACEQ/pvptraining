@@ -9,17 +9,16 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.attackstudioyt.pvptraining.Live;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 /** Low-cost, read-only combat telemetry overlay for locally hosted training sessions. */
 final class CombatHud {
@@ -37,9 +36,9 @@ final class CombatHud {
 
 	static void initialize() {
 		load();
-		KeyMapping.Category category = new KeyMapping.Category(Identifier.fromNamespaceAndPath("pvptraining", "combat"));
-		toggle = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-			"key.pvptraining.toggle_combat_hud", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
+		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pvptraining", "combat"));
+		toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+			"key.pvptraining.toggle_combat_hud", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, category));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, HUD_ID, CombatHud::render);
 	}
 
@@ -48,14 +47,14 @@ final class CombatHud {
 			enabled = !enabled;
 			save();
 			if (client.player != null) {
-				client.player.displayClientMessage(Component.translatable(enabled
+				client.player.sendOverlayMessage(Component.translatable(enabled
 					? "text.pvptraining.combat_hud.enabled"
-					: "text.pvptraining.combat_hud.disabled"), true);
+					: "text.pvptraining.combat_hud.disabled"));
 			}
 		}
 	}
 
-	private static void render(GuiGraphics context, DeltaTracker tickCounter) {
+	private static void render(GuiGraphicsExtractor context, DeltaTracker tickCounter) {
 		if (!enabled) return;
 		JsonObject session = Live.session;
 		if (session == null) {
@@ -77,7 +76,7 @@ final class CombatHud {
 		for (int i = 0; i < cachedLines.length; i++) {
 			int color = i == 0 ? 0xFFFFC76A : i == 1 ? 0xFFFFFFFF : i == cachedLines.length - 1
 				? 0xFF858D9D : 0xFFE0E4EC;
-			context.drawString(client.font, cachedLines[i], x + 8, y + 4 + i * lineHeight, color);
+			context.text(client.font, cachedLines[i], x + 8, y + 4 + i * lineHeight, color, true);
 		}
 	}
 

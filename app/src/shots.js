@@ -39,7 +39,7 @@ async function run(win) {
   for (const b of ['dawn', 'lunar', 'modrinth', 'other']) await snap(`03-guide-${b}`, `${p}.showGuide('${b}')`, 1700);
   await js(`${p}.state.progress = ${JSON.stringify(SAMPLE)}; ${p}.state.settings.launcher='lunar'; ${p}.showShell()`);
   await snap('04-train', `void 0`);
-  await snap('05-train-ready', `${p}.state.conn.instance={username:'Trainee',mcVersion:'1.21.11',launcher:'Lunar Client'}; ${p}.state.game.player='Trainee'; ${p}.state.game.inWorld=true; ${p}.setConn('ready')`);
+  await snap('05-train-ready', `${p}.state.conn.instance={username:'Trainee',mcVersion:'26.3',launcher:'Lunar Client'}; ${p}.state.game.player='Trainee'; ${p}.state.game.inWorld=true; ${p}.setConn('ready')`);
   await snap('06-mode', `${p}.state.modeId='mace'; ${p}.state.pick={type:'drill',id:'mace_smash'}; ${p}.renderPage()`);
   await snap('07-live', `${p}.state.modeId=null; ${p}.state.feed=[{time:'00:12',text:'Smash for 38.5 damage from 14 blocks',tone:'good'},{time:'00:20',text:'Missed the dummy',tone:'bad'}]; ${p}.state.game.session={mode:'mace',name:'Launch & Smash',stats:[{label:'Score',value:'112'},{label:'Attempts left',value:'6'},{label:'Best smash',value:'38.5'},{label:'Accuracy',value:'75%'}]}; ${p}.setConn('live'); ${p}.renderPage()`);
   await snap('08-tree', `${p}.state.game.session=null; ${p}.goPage('tree', true)`, 2200);

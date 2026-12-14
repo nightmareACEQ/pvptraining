@@ -19,7 +19,7 @@ const REPO = 'AttackStudios/pvptraining';
 // Mac builds ship per chip rather than as one universal file: half the download for the
 // player, and release uploads small enough that GitHub reliably accepts them.
 const ASSETS = {
-  jar: 'pvptraining-mc1.21.11.jar',
+  jar: 'pvptraining-mc26.3.jar',
   mac: `PVPTraining-mac-${process.arch === 'arm64' ? 'arm64' : 'x64'}.zip`,
   win: 'PVPTraining-win-x64.exe',
 };
@@ -95,7 +95,7 @@ async function updateMod(release, settings, saveSettings, installer) {
   emit({ state: 'downloading', what: 'mod', percent: 0 });
   const modDir = path.join(dir(), 'mod');
   fs.mkdirSync(modDir, { recursive: true });
-  const file = path.join(modDir, `pvptraining-${release.tag_name.replace(/^v/, '')}+mc1.21.11.jar`);
+  const file = path.join(modDir, `pvptraining-${release.tag_name.replace(/^v/, '')}+mc26.3.jar`);
   await download(asset, file, (p) => emit({ state: 'downloading', what: 'mod', percent: p }));
   for (const old of fs.readdirSync(modDir)) if (path.join(modDir, old) !== file) fs.rmSync(path.join(modDir, old), { force: true });
 

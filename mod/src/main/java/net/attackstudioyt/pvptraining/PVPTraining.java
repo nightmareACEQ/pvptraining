@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
 public class PVPTraining implements ModInitializer {
 	public static final String MOD_ID = "pvptraining";
 	public static final String WORLD_NAME = "PVPTraining";
-	public static final String MC_VERSION = "1.21.11";
+	public static final String MC_VERSION = "26.3";
 	public static final Logger LOG = LoggerFactory.getLogger("PVPTraining");
 	/** Start the game with -Dpvptraining.debug=true to log every hit in the practice world. */
 	public static final boolean DEBUG = Boolean.getBoolean("pvptraining.debug");
@@ -71,7 +71,7 @@ public class PVPTraining implements ModInitializer {
 			Vec3 hub = Arena.HUB.center();
 			player.teleportTo(server.overworld(), hub.x, hub.y, hub.z, Set.of(), 0, 0, true);
 			signsDueAt = server.getTickCount() + 40; // once the hub chunk and its entities are loaded
-			player.displayClientMessage(Component.literal("PVPTraining: ").withStyle(ChatFormatting.GOLD).append(Component.literal("pick a drill or a duel in the app, or use /pvpt.").withStyle(ChatFormatting.GRAY)), false);
+			player.sendSystemMessage(Component.literal("PVPTraining: ").withStyle(ChatFormatting.GOLD).append(Component.literal("pick a drill or a duel in the app, or use /pvpt.").withStyle(ChatFormatting.GRAY)));
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			if (!(handler.player instanceof BotPlayer)) SessionManager.stop();

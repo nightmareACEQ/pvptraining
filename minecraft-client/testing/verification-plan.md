@@ -10,7 +10,7 @@
 
 1. Pure-Java unit tests for bounded telemetry: positive finite damage only, interval mean, event cap, per-item counts, absent mean for one/zero events.
 2. JSON schema fixture tests for reports and config load/fallback; verify no profile/server identifiers.
-3. Session integration in a real 1.21.11 integrated client: sword and spear drills, Mace smash, explosive cart, duel; confirm callbacks and report result consistency.
+3. Session integration in a real 26.3 integrated client: sword and spear drills, Mace smash, explosive cart, duel; confirm callbacks and report result consistency.
 4. HUD smoke test with HUD shown/hidden, toggle/restart preference, disconnect, no active session and custom UI scale.
 5. Compatibility test in `prodClient` with remapped jar and no dev-only classpath.
 

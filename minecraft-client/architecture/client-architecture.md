@@ -4,7 +4,7 @@
 
 The repository is already a product, not a blank mod template:
 
-- `mod/`: Java 21 Fabric Loom mod pinned to MC 1.21.11, Yarn `1.21.11+build.4`, loader 0.18.4, Fabric API 0.141.3. Core entrypoints are `PVPTraining` (integrated server/training world) and `PVPTrainingClient` (client lifecycle/local WebSocket bridge).
+- `mod/`: Java 25 Fabric Loom mod targeting MC 26.3, official Mojang names (no mappings/remap), loader 0.20.1, Fabric API 0.166.2+26.3. Common/server classes live in `src/main/java`; client-only classes live in `src/client/java`. `PVPTraining` owns the integrated-server training world; `PVPTrainingClient` owns client lifecycle and the local WebSocket bridge.
 - `session/`: `Session` lifecycle plus `DrillSession`, `DuelSession`, `SessionManager`; specific drill scoring and bot setup.
 - `bot/`, `world/`: server-side practice targets and arenas.
 - `app/`: Electron companion dashboard and local IPC bridge; `shared/catalog.json` is the common activity catalog.
@@ -16,7 +16,7 @@ This architecture is intentionally retained; combat observation was added at the
 
 - Integrated server mutates sessions and telemetry on the server thread.
 - Client HUD renders on the render/extraction path and reads a volatile immutable-by-convention `Live.session` JSON snapshot replaced by the server publisher.
-- Existing WebSocket callbacks hop into `MinecraftClient.execute` / server execution path before modifying world state.
+- Existing WebSocket callbacks hop into `Minecraft.execute` / server execution path before modifying world state.
 - Report writing happens at session termination from the session owner thread; config writing is local and atomic-replace based.
 
 Do not mutate nested JSON after publishing it. Do not let network threads touch Minecraft entities. Any future asynchronous I/O should snapshot data first and bound queues.
@@ -37,7 +37,7 @@ Fabric Carpet source was inspected: `EntityPlayerActionPack` models scheduled ac
 
 ## Version strategy
 
-The mod currently hard-locks Minecraft 1.21.11 in metadata. Keep a single version target until CI compiles/runs actual clients. Place version-dependent mechanics behind small explicit adapters only when a second supported release exists; avoid speculative compatibility abstraction now.
+The mod currently hard-locks Minecraft 26.3 in metadata. Keep a single version target until CI compiles/runs actual clients. Place version-dependent mechanics behind small explicit adapters only when a second supported release exists; avoid speculative compatibility abstraction now.
 
 ## Roadmap (stages not skipped silently)
 
@@ -45,4 +45,4 @@ The mod currently hard-locks Minecraft 1.21.11 in metadata. Keep a single versio
 - **Stage 5:** existing project architecture audited; session/client boundaries documented.
 - **Stage 6:** added bounded event telemetry, local report persistence and read-only HUD.
 - **Stages 7–8:** existing drills/app UI were retained; advanced stats, scenario coverage and configurable HUD layout are not complete.
-- **Stages 9–10:** blocked in this environment because Java is absent; controlled client, Gradle compile and runtime/performance audit are still required before release.
+- **Stages 9–10:** the project now has a Java 25 GitHub Actions build path for the 26.3 toolchain. Compile errors and runtime API changes are being resolved; a successful compile is only the first gate, and real-client/performance checks remain before release.

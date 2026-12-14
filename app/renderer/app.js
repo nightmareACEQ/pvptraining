@@ -91,7 +91,7 @@ function showWelcome() {
      <h1 class="rise" style="--i:2">Train like you mean it.<br/>Become a combat <em>Ace</em>.</h1>
      <p class="lede rise" style="--i:3">PVPTraining hooks into your game, drops you into a purpose-built practice world and puts you up against bots that fight like players. Drills, duels and skill branches that unlock as you master each kit.</p>
      <button class="btn primary big rise" style="--i:4" id="go">Get started <span data-icon="arrow"></span></button>
-     <div class="facts rise" style="--i:6"><span><i></i>Fabric 1.21.11</span><span><i></i>Mace and Crystal to start</span><span><i></i>Works with any launcher</span></div>`
+     <div class="facts rise" style="--i:6"><span><i></i>Fabric 26.3</span><span><i></i>Mace and Crystal to start</span><span><i></i>Works with any launcher</span></div>`
   );
   swapView(el);
   $('#go', el).onclick = showPicker;
@@ -133,7 +133,7 @@ async function showGuide(id) {
   const b = BRANDS[id];
   setAccent(b.accent, b.accent2);
   const targets = b.install === 'auto' ? await api.installer.targets(id) : [];
-  const jarName = state.info.jar || 'pvptraining-0.1.0+mc1.21.11.jar';
+  const jarName = state.info.jar || 'pvptraining-0.1.0+mc26.3.jar';
 
   const stepHtml = (st, i) => `
     <div class="step rise" style="--i:${i + 2}">
@@ -156,8 +156,8 @@ async function showGuide(id) {
          <p>${esc(b.intro)}</p>
          <div class="guide-files">
            <label>Your files</label>
-           <div class="version-select" aria-disabled="true" title="More versions are coming. For now it is Fabric 1.21.11 only.">
-             <span class="lk"><span data-icon="lock"></span>Fabric 1.21.11</span><em>only version for now</em>
+           <div class="version-select" aria-disabled="true" title="More versions are coming. For now it is Fabric 26.3 only.">
+             <span class="lk"><span data-icon="lock"></span>Fabric 26.3</span><em>only version for now</em>
            </div>
            <div class="jar-chip" id="jar" draggable="true" title="Drag this into your launcher or mods folder">
              <span class="ico">${icon('jar')}</span>
@@ -171,10 +171,10 @@ async function showGuide(id) {
          <div class="note">${esc(b.note)}</div>
        </aside>
        <div class="guide-main scroll">
-         ${b.video ? `<button class="video-card rise" style="--i:1" id="video"><span class="thumb"><span class="play"></span></span><span><b>How To Download &amp; Install Fabric Mods (1.21.11)</b><span>The Breakdown · 4 min · opens YouTube</span></span></button>` : ''}
+         ${b.video ? `<button class="video-card rise" style="--i:1" id="video"><span class="thumb"><span class="play"></span></span><span><b>How To Download &amp; Install Fabric Mods (26.3)</b><span>The Breakdown · 4 min · opens YouTube</span></span></button>` : ''}
          <div class="steps">${b.steps.map(stepHtml).join('')}</div>
          <div class="guide-foot rise" style="--i:${b.steps.length + 3}">
-           <span class="hint">The mod only loads on Fabric 1.21.11. Newer versions refuse to start with it.</span>
+           <span class="hint">The mod only loads on Fabric 26.3. Newer versions refuse to start with it.</span>
            <button class="btn primary big" id="done">I have installed it <span data-icon="arrow"></span></button>
          </div>
        </div>
@@ -224,7 +224,7 @@ function bindTargets(root) {
     if (res.ok) {
       row.classList.add('done');
       row.querySelector('button').outerHTML = `<span class="chip good">${res.replaced ? 'Updated' : 'Installed'}</span>`;
-      toast('Mod installed. Launch Fabric 1.21.11 and press Connect.', 'good');
+      toast('Mod installed. Launch Fabric 26.3 and press Connect.', 'good');
     } else toast(res.error, 'bad');
   };
   $$('[data-install]', root).forEach((btn) => {
@@ -315,7 +315,7 @@ function renderDot() {
 /* ------------------------------------------------------------- train page */
 
 const HERO_COPY = {
-  idle: ['Connect to Minecraft', 'Start Minecraft 1.21.11 with the PVPTraining mod, then press Connect. We find your game and take you straight into the practice world.'],
+  idle: ['Connect to Minecraft', 'Start Minecraft 26.3 with the PVPTraining mod, then press Connect. We find your game and take you straight into the practice world.'],
   searching: ['Looking for your game…', 'Waiting for a Minecraft client with the PVPTraining mod. Launch it now if you have not yet, and stay on the title screen.'],
   connecting: ['Found it. Connecting…', 'Shaking hands with your game.'],
   entering: ['Loading the practice world…', 'Your game is opening the PVPTraining world. First load builds the arenas, so give it a few seconds.'],
@@ -330,7 +330,7 @@ function heroHtml() {
   if ((s === 'live' && state.game.paused) || (s === 'ready' && state.pendingStart)) [title, body] = ['Ready. Switch back to Minecraft', 'The game pauses while this window is in front. Your session starts the moment you click back into Minecraft.'];
   const inst = state.conn.instance;
   const chips = [];
-  if (inst) chips.push(`<span class="chip good">${esc(inst.username || 'Player')}</span>`, `<span class="chip">Minecraft ${esc(inst.mcVersion || '1.21.11')}</span>`);
+  if (inst) chips.push(`<span class="chip good">${esc(inst.username || 'Player')}</span>`, `<span class="chip">Minecraft ${esc(inst.mcVersion || '26.3')}</span>`);
   if (inst?.launcher) chips.push(`<span class="chip">${esc(inst.launcher)}</span>`);
   let action = `<button class="btn primary big" id="connect"><span data-icon="plug"></span>Connect</button>`;
   if (s === 'searching' || s === 'connecting' || s === 'entering') action = `<button class="btn" id="cancel">Cancel</button>`;
@@ -673,7 +673,7 @@ function pageSetup(el) {
       <div class="card setup-card rise" style="--i:1"><h4>Mod file</h4><p><code class="path">${esc(state.info.jar || 'not bundled in this build')}</code></p>
         <div class="actions"><button class="btn small" id="save"><span data-icon="download"></span>Save a copy</button><button class="btn small ghost" id="reveal">Show file</button></div></div>
       <div class="card setup-card rise" style="--i:2"><h4>Game version</h4><p>PVPTraining is built for one version right now. More will follow, and this becomes a picker when they do.</p>
-        <div class="version-select" aria-disabled="true" style="max-width:320px"><span class="lk"><span data-icon="lock"></span>Fabric 1.21.11</span><em>only version for now</em></div></div>
+        <div class="version-select" aria-disabled="true" style="max-width:320px"><span class="lk"><span data-icon="lock"></span>Fabric 26.3</span><em>only version for now</em></div></div>
       <div class="card setup-card rise" style="--i:3"><h4>About</h4><p>PVPTraining ${esc(state.info.version)}. The app talks to your game over a local connection that never leaves this computer.</p>
         <div class="actions"><button class="btn small ghost" id="site">Website</button></div></div>
     </div>`;

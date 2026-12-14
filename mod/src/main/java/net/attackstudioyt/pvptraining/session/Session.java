@@ -163,7 +163,7 @@ public abstract class Session {
 
 	protected void say(String text, String tone) {
 		ChatFormatting colour = "good".equals(tone) ? ChatFormatting.GREEN : "bad".equals(tone) ? ChatFormatting.RED : ChatFormatting.GRAY;
-		player.displayClientMessage(Component.literal(text).withStyle(colour), true);
+		player.sendOverlayMessage(Component.literal(text).withStyle(colour));
 		if ("bad".equals(tone)) cue(SoundEvents.NOTE_BLOCK_BASS.value(), 0.8F, 0.6F);
 		Live.event(text, tone);
 	}
