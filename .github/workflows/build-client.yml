@@ -42,10 +42,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Show built jars
+        working-directory: mod
+        run: find build/libs -maxdepth 1 -type f -name '*.jar' -print
+
       - name: Upload installable mod jar
         uses: actions/upload-artifact@v4
         with:
           name: pvptraining-client-jar
-          path: mod/build/libs/pvptraining-0.3.0+mc26.3.jar
+          path: mod/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
