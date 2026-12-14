@@ -18,6 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: arena/8fea08ca-pvptraining
+          persist-credentials: true
 
       - name: Set up Java 21 for the current 1.21.11 build
         uses: actions/setup-java@v4
@@ -46,13 +47,29 @@ jobs:
           exit "$result"
 
       - name: Commit migrated source names to the active branch
+        shell: bash
         run: |
+          set +e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add mod/src/main/java
-          if git diff --cached --quiet; then
+          git diff --cached --stat
+          git diff --cached --quiet
+          if [ "$?" -eq 0 ]; then
             echo "Mapping migration made no source changes."
-          else
-            git commit -m "Migrate Minecraft references to Mojang names"
-            git push origin HEAD:arena/8fea08ca-pvptraining
+            exit 0
           fi
+          git commit -m "Migrate Minecraft references to Mojang names" > commit.log 2>&1
+          result=$?
+          if [ "$result" -eq 0 ]; then
+            git push origin HEAD:arena/8fea08ca-pvptraining > push.log 2>&1
+            result=$?
+            output_file=push.log
+          else
+            output_file=commit.log
+          fi
+          if [ "$result" -ne 0 ]; then
+            message=$(tail -n 20 "$output_file" | paste -sd ' ' - | cut -c1-3000 | sed 's/%/%25/g')
+            echo "::error title=Git commit or push failed::$message"
+          fi
+          exit "$result"
