@@ -1,6 +1,12 @@
 name: Build Fabric client
 
 on:
+  push:
+    branches:
+      - "arena/8fea08ca-pvptraining"
+    paths:
+      - "mod/**"
+      - ".github/workflows/build-client.yml"
   pull_request:
     paths:
       - "mod/**"
