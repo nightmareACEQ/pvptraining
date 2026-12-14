@@ -37,13 +37,13 @@ public final class ArenaBuilder {
 		}
 		ServerLevel world = server.overworld();
 		long start = System.currentTimeMillis();
-		buildRound(world, Arena.HUB, Blocks.ORANGE_CONCRETE.defaultBlockState(), 6, false);
-		buildRound(world, Arena.MACE, Blocks.ORANGE_CONCRETE.defaultBlockState(), 70, false);
-		buildRound(world, Arena.SPEAR, Blocks.CYAN_CONCRETE.defaultBlockState(), 40, false);
-		buildRound(world, Arena.ELYTRA, Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState(), 110, true);
+		buildRound(world, Arena.HUB, Blocks.CONCRETE.orange().defaultBlockState(), 6, false);
+		buildRound(world, Arena.MACE, Blocks.CONCRETE.orange().defaultBlockState(), 70, false);
+		buildRound(world, Arena.SPEAR, Blocks.CONCRETE.cyan().defaultBlockState(), 40, false);
+		buildRound(world, Arena.ELYTRA, Blocks.CONCRETE.lightBlue().defaultBlockState(), 110, true);
 		buildCrystalPit(world, Arena.CRYSTAL);
 		buildCrystalPit(world, Arena.CART);
-		buildRound(world, Arena.SWORD, Blocks.RED_CONCRETE.defaultBlockState(), 30, false);
+		buildRound(world, Arena.SWORD, Blocks.CONCRETE.red().defaultBlockState(), 30, false);
 		buildTakeoffPad(world, Arena.ELYTRA);
 		try {
 			Files.writeString(marker, String.valueOf(LAYOUT_VERSION));
@@ -123,7 +123,7 @@ public final class ArenaBuilder {
 		BlockPos pad = BlockPos.containing(a.playerSpawn()).below();
 		for (int dx = -1; dx <= 1; dx++)
 			for (int dz = -1; dz <= 1; dz++)
-				set(world, pad.getX() + dx, pad.getY(), pad.getZ() + dz, (dx == 0 && dz == 0) ? Blocks.SEA_LANTERN.defaultBlockState() : Blocks.WHITE_CONCRETE.defaultBlockState());
+				set(world, pad.getX() + dx, pad.getY(), pad.getZ() + dz, (dx == 0 && dz == 0) ? Blocks.SEA_LANTERN.defaultBlockState() : Blocks.CONCRETE.white().defaultBlockState());
 	}
 
 	/** Puts an arena back to its clean state between rounds: player-placed blocks, crystals, drops. */

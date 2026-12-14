@@ -165,7 +165,6 @@ public class PVPTraining implements ModInitializer {
 		rules.set(GameRules.SHOW_DEATH_MESSAGES, false, server);
 		rules.set(GameRules.BLOCK_DROPS, false, server);
 		rules.set(GameRules.SPAWN_PHANTOMS, false, server);
-		server.overworld().setDayTime(6000);
 		ArenaBuilder.ensureBuilt(server);
 	}
 

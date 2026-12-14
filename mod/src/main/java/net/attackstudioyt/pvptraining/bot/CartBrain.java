@@ -7,7 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.minecart.MinecartTNT;
@@ -117,7 +117,7 @@ public class CartBrain extends BotBrain {
 		world.playSound(null, spot, SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
 		ItemStack cartStack = new ItemStack(Items.TNT_MINECART);
 		consume(Items.TNT_MINECART);
-		cart = AbstractMinecart.createMinecart(world, spot.getX() + 0.5, spot.getY() + 0.0625, spot.getZ() + 0.5, EntityType.TNT_MINECART, EntitySpawnReason.DISPENSER, cartStack, bot);
+		cart = AbstractMinecart.createMinecart(world, spot.getX() + 0.5, spot.getY() + 0.0625, spot.getZ() + 0.5, EntityTypes.TNT_MINECART, EntitySpawnReason.DISPENSER, cartStack, bot);
 		if (cart == null) return false;
 		world.addFreshEntity(cart);
 		bot.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);

@@ -362,7 +362,7 @@ public class DrillSession extends Session {
 				double d = Math.sqrt(dx * dx + dz * dz);
 				if (d < RING_RADIUS - 0.5 || d > RING_RADIUS + 0.9) continue;
 				BlockPos pos = new BlockPos(pad.getX() + dx, y, pad.getZ() + dz);
-				world.setBlock(pos, place ? (((dx + dz) & 1) == 0 ? Blocks.SEA_LANTERN : Blocks.LIGHT_BLUE_STAINED_GLASS).defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+				world.setBlock(pos, place ? (((dx + dz) & 1) == 0 ? Blocks.SEA_LANTERN : Blocks.STAINED_GLASS.lightBlue()).defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
 			}
 		}
 		ringBuilt = place;
