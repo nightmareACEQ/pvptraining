@@ -9,15 +9,10 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,13 +30,6 @@ public class PVPTrainingClient implements ClientModInitializer {
 		KeyMapping.Category menuCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pvptraining", "menu"));
 		openMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.pvptraining.open_menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, menuCategory));
-		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-			if (screen instanceof TitleScreen) {
-				Screens.getButtons(screen).add(Button.builder(Component.literal("PVPTraining"), button ->
-					client.gui.setScreen(new PracticeScreen(screen)))
-					.bounds(12, scaledHeight - 34, 124, 20).build());
-			}
-		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
 			try {
 				bridge = BridgeServer.open(PVPTrainingClient::handle);
