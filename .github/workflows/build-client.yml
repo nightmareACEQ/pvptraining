@@ -33,6 +33,36 @@ jobs:
         working-directory: mod
         run: set -o pipefail; ./gradlew --no-daemon build 2>&1 | tee build.log
 
+      - name: Publish compiler diagnostics
+        if: always()
+        working-directory: mod
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          lines = Path("build.log").read_text(errors="replace").splitlines()
+          diagnostics = []
+          for i, line in enumerate(lines):
+              match = re.match(r"(.+\.java):(\d+): error: (.+)", line)
+              if not match:
+                  continue
+              context = []
+              for detail in lines[i + 1:i + 4]:
+                  if re.match(r".+\.java:\d+: error:", detail):
+                      break
+                  if detail.strip():
+                      context.append(detail.strip())
+              message = match.group(3) + (" — " + "; ".join(context) if context else "")
+              escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error file=mod/{match.group(1)},line={match.group(2)}::{escaped}")
+              diagnostics.append(f"- `{match.group(1)}:{match.group(2)}` {message}")
+          if diagnostics:
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  summary.write("## Java compiler diagnostics\n" + "\n".join(diagnostics) + "\n")
+          PY
+
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v4
