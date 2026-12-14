@@ -1,8 +1,8 @@
 package net.attackstudioyt.pvptraining.bot;
 
 import net.attackstudioyt.pvptraining.world.Arena;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.Items;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Items;
 
 /**
  * Pure sword fighting, the way it is actually played:
@@ -41,12 +41,12 @@ public class SwordBrain extends BotBrain {
 			bot.stopMoving();
 			return;
 		}
-		if (bot.isOnGround() && distanceToTarget() > 6 && eatIfNeeded()) return;
+		if (bot.onGround() && distanceToTarget() > 6 && eatIfNeeded()) return;
 
 		bot.select(sword());
 		faceTarget();
 
-		boolean targetAirborne = !target.isOnGround() && target.hurtTime > 0;
+		boolean targetAirborne = !target.onGround() && target.hurtTime > 0;
 		// During a combo close right in; otherwise fight from the edge of reach.
 		approach(targetAirborne ? 2.0 : 2.7, true);
 
@@ -62,11 +62,11 @@ public class SwordBrain extends BotBrain {
 			bot.setSprinting(false);
 		}
 
-		float charge = bot.getAttackCooldownProgress(0.5F);
+		float charge = bot.getAttackStrengthScale(0.5F);
 		boolean ready = charge >= 0.95F || (charge > 0.5F && random.nextFloat() < skill.earlySwingChance() * 0.1F);
 		double dist = distanceToTarget();
 
-		if (critTicks < 0 && bot.isOnGround() && !targetAirborne && dist < 3.6 && charge > 0.55F && charge < 0.9F && random.nextFloat() < skill.critChance() * 0.25F) {
+		if (critTicks < 0 && bot.onGround() && !targetAirborne && dist < 3.6 && charge > 0.55F && charge < 0.9F && random.nextFloat() < skill.critChance() * 0.25F) {
 			bot.inJump = true;
 			critTicks = 0;
 			return;
@@ -74,20 +74,20 @@ public class SwordBrain extends BotBrain {
 		if (critTicks >= 0) {
 			critTicks++;
 			bot.inJump = false;
-			boolean falling = bot.getVelocity().y < -0.08 && !bot.isOnGround();
+			boolean falling = bot.getDeltaMovement().y < -0.08 && !bot.onGround();
 			if (falling && ready && inReach(3.0)) {
 				bot.setSprinting(false); // a sprinting hit cannot crit
 				land();
 				critTicks = -1;
-			} else if (critTicks > 16 || (bot.isOnGround() && critTicks > 3)) critTicks = -1;
+			} else if (critTicks > 16 || (bot.onGround() && critTicks > 3)) critTicks = -1;
 			return;
 		}
 
-		if (ready && inReach(3.0) && canSee(target.getEyePos())) land();
-		if (target.isOnGround() && target.hurtTime == 0) comboHits = 0;
+		if (ready && inReach(3.0) && canSee(target.getEyePosition())) land();
+		if (target.onGround() && target.hurtTime == 0) comboHits = 0;
 	}
 
-	private net.minecraft.item.Item sword() {
+	private net.minecraft.world.item.Item sword() {
 		if (bot.hotbarSlot(Items.NETHERITE_SWORD) >= 0) return Items.NETHERITE_SWORD;
 		return Items.DIAMOND_SWORD;
 	}
@@ -98,6 +98,6 @@ public class SwordBrain extends BotBrain {
 		// Better players reset their sprint after every hit; weaker ones only sometimes.
 		if (random.nextFloat() < 0.25F + skill.t * 0.75F) wTapTicks = 2;
 		// S-tap mostly when the opponent is grounded and able to trade back.
-		if (target.isOnGround() && random.nextFloat() < skill.t * 0.6F) sTapTicks = 3 + random.nextInt(3);
+		if (target.onGround() && random.nextFloat() < skill.t * 0.6F) sTapTicks = 3 + random.nextInt(3);
 	}
 }

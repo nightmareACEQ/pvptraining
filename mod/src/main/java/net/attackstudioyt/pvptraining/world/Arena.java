@@ -1,7 +1,7 @@
 package net.attackstudioyt.pvptraining.world;
 
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 /** One training ground in the practice world. Round arenas use radius, the crystal pit is square. */
 public enum Arena {
@@ -31,8 +31,8 @@ public enum Arena {
 		this.square = square;
 	}
 
-	public Vec3d center() {
-		return new Vec3d(x + 0.5, y, z + 0.5);
+	public Vec3 center() {
+		return new Vec3(x + 0.5, y, z + 0.5);
 	}
 
 	public BlockPos centerBlock() {
@@ -40,31 +40,31 @@ public enum Arena {
 	}
 
 	/** Where the trainee stands at the start of a round, facing +X toward the bot. */
-	public Vec3d playerSpawn() {
-		return new Vec3d(x + 0.5 - radius * 0.35, y, z + 0.5);
+	public Vec3 playerSpawn() {
+		return new Vec3(x + 0.5 - radius * 0.35, y, z + 0.5);
 	}
 
-	public Vec3d botSpawn() {
-		return new Vec3d(x + 0.5 + radius * 0.35, y, z + 0.5);
+	public Vec3 botSpawn() {
+		return new Vec3(x + 0.5 + radius * 0.35, y, z + 0.5);
 	}
 
-	public boolean contains(Vec3d pos) {
+	public boolean contains(Vec3 pos) {
 		return distanceToEdge(pos) >= 0;
 	}
 
 	/** Blocks of room left before the wall; negative when outside. */
-	public double distanceToEdge(Vec3d pos) {
+	public double distanceToEdge(Vec3 pos) {
 		double dx = pos.x - (x + 0.5);
 		double dz = pos.z - (z + 0.5);
 		if (square) return radius - Math.max(Math.abs(dx), Math.abs(dz));
 		return radius - Math.sqrt(dx * dx + dz * dz);
 	}
 
-	public Vec3d randomPoint(net.minecraft.util.math.random.Random random, double margin) {
+	public Vec3 randomPoint(net.minecraft.util.RandomSource random, double margin) {
 		double r = Math.max(2, radius - margin);
-		if (square) return new Vec3d(x + 0.5 + (random.nextDouble() * 2 - 1) * r, y, z + 0.5 + (random.nextDouble() * 2 - 1) * r);
+		if (square) return new Vec3(x + 0.5 + (random.nextDouble() * 2 - 1) * r, y, z + 0.5 + (random.nextDouble() * 2 - 1) * r);
 		double angle = random.nextDouble() * Math.PI * 2;
 		double d = Math.sqrt(random.nextDouble()) * r;
-		return new Vec3d(x + 0.5 + Math.cos(angle) * d, y, z + 0.5 + Math.sin(angle) * d);
+		return new Vec3(x + 0.5 + Math.cos(angle) * d, y, z + 0.5 + Math.sin(angle) * d);
 	}
 }

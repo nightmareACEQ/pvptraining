@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
 version = "${project.mod_version}+mc${project.minecraft_version}"
@@ -12,34 +12,40 @@ repositories {
 }
 
 loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"pvptraining" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+
 	runs {
 		client {
-			vmArg "-XstartOnFirstThread"
-			vmArg "-Dpvptraining.debug=true"
-			programArgs("--username", "Trainee")
+			jvmArguments.add("-XstartOnFirstThread")
+			jvmArguments.add("-Dpvptraining.debug=true")
+			programArguments.addAll(["--username", "Trainee"])
 		}
 	}
 }
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	// Local websocket server: the PVPTraining desktop app connects to this to drive the client
 	implementation "org.java-websocket:Java-WebSocket:1.5.7"
 	include "org.java-websocket:Java-WebSocket:1.5.7"
 
-	// All-in-one: nest Fabric API so the player only ever installs this one jar
+	// All-in-one: players install only this mod jar; bundle Fabric API inside it too.
 	include "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
-// Runs the real remapped jar on a production-style client (intermediary names, no dev
-// classpath): the closest thing to a launcher without leaving Gradle. ./gradlew prodClient
+// Run the installed jar in a production-style 26.x client.
 tasks.register("prodClient", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	mods.from(tasks.remapJar)
-	// Compatibility runs: ./gradlew prodClient -PextraMods=/path/a.jar,/path/b.jar
+	mods.from(tasks.jar)
 	if (project.hasProperty("extraMods")) mods.from(files(project.property("extraMods").split(",")))
 	jvmArgs.add("-Dpvptraining.debug=true")
 }
@@ -49,9 +55,9 @@ processResources {
 	filesMatching("fabric.mod.json") { expand "version": inputs.properties.version }
 }
 
-tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
+tasks.withType(JavaCompile).configureEach { it.options.release = 25 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
 }

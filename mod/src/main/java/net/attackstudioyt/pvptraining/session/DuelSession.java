@@ -11,13 +11,13 @@ import net.attackstudioyt.pvptraining.bot.MaceBrain;
 import net.attackstudioyt.pvptraining.bot.Skill;
 import net.attackstudioyt.pvptraining.bot.SwordBrain;
 import net.attackstudioyt.pvptraining.world.ArenaBuilder;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.boss.BossBar;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 
 /** First to three rounds against a bot of the chosen tier, same kit on both sides. */
 public class DuelSession extends Session {
@@ -30,7 +30,7 @@ public class DuelSession extends Session {
 	private int pause;
 	private float damageDealt;
 
-	public DuelSession(ServerPlayerEntity player, String modeId, Catalog.Tier tier) {
+	public DuelSession(ServerPlayer player, String modeId, Catalog.Tier tier) {
 		super(player, modeId);
 		this.tier = tier;
 	}
@@ -54,7 +54,7 @@ public class DuelSession extends Session {
 			default -> new MaceBrain(bot, arena, skill, player, MaceBrain.Variant.MACE);
 		};
 		bot.brain = brain;
-		title(Text.literal(tier.name + " bot").formatted(Formatting.GOLD, Formatting.BOLD), Text.literal("First to " + ROUNDS_TO_WIN), 50);
+		title(Component.literal(tier.name + " bot").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), Component.literal("First to " + ROUNDS_TO_WIN), 50);
 		newRound();
 	}
 
@@ -70,7 +70,7 @@ public class DuelSession extends Session {
 
 	@Override
 	protected void live() {
-		setBar("You " + playerRounds + "  ·  " + botRounds + " " + tier.name, bot.getHealth() / bot.getMaxHealth(), BossBar.Color.RED);
+		setBar("You " + playerRounds + "  ·  " + botRounds + " " + tier.name, bot.getHealth() / bot.getMaxHealth(), BossEvent.BossBarColor.RED);
 		if (pause > 0 && --pause == 0) {
 			if (playerRounds >= ROUNDS_TO_WIN || botRounds >= ROUNDS_TO_WIN) finish();
 			else newRound();
@@ -79,6 +79,7 @@ public class DuelSession extends Session {
 
 	@Override
 	public void onPlayerHit(LivingEntity victim, DamageSource source, float taken) {
+		super.onPlayerHit(victim, source, taken);
 		if (victim == bot) damageDealt += taken;
 	}
 
@@ -87,7 +88,7 @@ public class DuelSession extends Session {
 		if (pause > 0 || countdown > 0) return;
 		botRounds++;
 		say("Round to the " + tier.name + " bot. " + playerRounds + " - " + botRounds, "bad");
-		cue(SoundEvents.ENTITY_WITHER_HURT, 0.5F, 0.7F);
+		cue(SoundEvents.WITHER_HURT, 0.5F, 0.7F);
 		roundOver();
 	}
 
@@ -97,7 +98,7 @@ public class DuelSession extends Session {
 		if (pause > 0 || countdown > 0) return;
 		playerRounds++;
 		say("Round to you. " + playerRounds + " - " + botRounds, "good");
-		cue(SoundEvents.ENTITY_PLAYER_LEVELUP, 0.9F, 1.2F);
+		cue(SoundEvents.PLAYER_LEVELUP, 0.9F, 1.2F);
 		roundOver();
 	}
 

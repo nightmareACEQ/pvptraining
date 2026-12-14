@@ -2,7 +2,7 @@
 	"required": false,
 	"minVersion": "0.8",
 	"package": "net.attackstudioyt.pvptraining.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_25",
 	"mixins": ["PiercingStabMixin"],
 	"injectors": { "defaultRequire": 0 }
 }

@@ -8,23 +8,39 @@ import net.attackstudioyt.pvptraining.session.SessionManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.server.network.ServerPlayerEntity;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.server.level.ServerPlayer;
 
 /** Client half of the mod: hosts the local bridge the desktop app connects to. */
 public class PVPTrainingClient implements ClientModInitializer {
 	private static BridgeServer bridge;
 	private static int tick;
 	private static String lastState = "";
+	private static KeyMapping openMenu;
 
 	@Override
 	public void onInitializeClient() {
+		ClientPreferences.load();
+		ClientModuleManager.initialize();
+		CombatHud.initialize();
+		TargetRangeHud.initialize();
+		MovementHud.initialize();
+		WeaponHud.initialize();
+		PotionHud.initialize();
+		PlayerInfoHud.initialize();
+		KeyMapping.Category menuCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pvptraining", "menu"));
+		openMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+			"key.pvptraining.open_menu_right_shift", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, menuCategory));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
 			try {
 				bridge = BridgeServer.open(PVPTrainingClient::handle);
-				Discovery.publish(bridge.getPort(), bridge.token(), client.getSession().getUsername(), modVersion());
+				Discovery.publish(bridge.getPort(), bridge.token(), client.getUser().getName(), modVersion());
 				PVPTraining.LOG.info("PVPTraining bridge listening on 127.0.0.1:{}", bridge.getPort());
 			} catch (Exception e) {
 				PVPTraining.LOG.error("Could not start the PVPTraining bridge. The app will not be able to connect.", e);
@@ -41,7 +57,15 @@ public class PVPTrainingClient implements ClientModInitializer {
 		return FabricLoader.getInstance().getModContainer(PVPTraining.MOD_ID).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("dev");
 	}
 
-	private static void tick(MinecraftClient client) {
+	private static void tick(Minecraft client) {
+		ClientModuleManager.tick(client);
+		while (openMenu != null && openMenu.consumeClick()) {
+			if (client.gui.screen() instanceof ClientClickScreen) {
+				client.gui.setScreen(null);
+			} else {
+				client.gui.setScreen(new ClientClickScreen(client.gui.screen()));
+			}
+		}
 		if (bridge == null || !bridge.hasClients()) {
 			Live.OUTBOX.clear();
 			return;
@@ -57,14 +81,14 @@ public class PVPTrainingClient implements ClientModInitializer {
 		}
 	}
 
-	static JsonObject state(MinecraftClient client, String type) {
+	static JsonObject state(Minecraft client, String type) {
 		JsonObject s = new JsonObject();
 		s.addProperty("t", type);
-		s.addProperty("player", client.getSession().getUsername());
+		s.addProperty("player", client.getUser().getName());
 		s.addProperty("mcVersion", PVPTraining.MC_VERSION);
 		s.addProperty("modVersion", modVersion());
-		s.addProperty("practice", client.isIntegratedServerRunning() && Live.practiceWorld && client.player != null);
-		s.addProperty("inWorld", client.world != null);
+		s.addProperty("practice", client.hasSingleplayerServer() && Live.practiceWorld && client.player != null);
+		s.addProperty("inWorld", client.level != null);
 		// Single-player pauses when the window loses focus, which is exactly when the app is in front.
 		s.addProperty("paused", client.isPaused());
 		JsonObject session = Live.session;
@@ -74,7 +98,7 @@ public class PVPTrainingClient implements ClientModInitializer {
 
 	/** Messages from the app. Arrives on the websocket thread, so hop to the right thread first. */
 	private static void handle(JsonObject msg) {
-		MinecraftClient client = MinecraftClient.getInstance();
+		Minecraft client = Minecraft.getInstance();
 		String type = msg.has("t") ? msg.get("t").getAsString() : "";
 		switch (type) {
 			case "hello" -> {
@@ -115,11 +139,11 @@ public class PVPTrainingClient implements ClientModInitializer {
 					JsonObject reply = new JsonObject();
 					reply.addProperty("t", "socialAuthed");
 					reply.addProperty("nonce", nonce);
-					reply.addProperty("name", client.getSession().getUsername());
+					reply.addProperty("name", client.getUser().getName());
 					try {
-						java.util.UUID uuid = client.getSession().getUuidOrNull();
+						java.util.UUID uuid = client.getUser().getProfileId();
 						if (uuid == null) throw new IllegalStateException("This game is not signed in to a Minecraft account.");
-						client.getApiServices().sessionService().joinServer(uuid, client.getSession().getAccessToken(), nonce);
+						client.services().sessionService().joinServer(uuid, client.getUser().getAccessToken(), nonce);
 						reply.addProperty("ok", true);
 					} catch (Exception e) {
 						reply.addProperty("ok", false);
@@ -137,21 +161,21 @@ public class PVPTrainingClient implements ClientModInitializer {
 			case "debugCommand" -> {
 				String command = msg.get("command").getAsString();
 				if (PVPTraining.DEBUG) onServer(client, (server, player) -> {
-					server.getCommandManager().parseAndExecute(player.getCommandSource(), command);
+					server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
 					PVPTraining.LOG.info("[debugCommand] /{} -> main hand {}, slot0 {}, offhand {}", command,
-						player.getMainHandStack().getItem(), player.getInventory().getStack(0).getItem(), player.getOffHandStack().getItem());
+						player.getMainHandItem().getItem(), player.getInventory().getItem(0).getItem(), player.getOffhandItem().getItem());
 				});
 			}
 			case "debugHit" -> {
 				if (PVPTraining.DEBUG) onServer(client, (server, player) -> {
-					for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList()) {
+					for (ServerPlayer other : server.getPlayerList().getPlayers()) {
 						if (!(other instanceof net.attackstudioyt.pvptraining.bot.BotPlayer bot)) continue;
-						player.teleport((net.minecraft.server.world.ServerWorld) bot.getEntityWorld(), bot.getX() - 2, bot.getY(), bot.getZ(), java.util.Set.of(), -90, 0, true);
-						net.minecraft.util.math.Vec3d before = bot.getEntityPos();
+						player.teleportTo((net.minecraft.server.level.ServerLevel) bot.level(), bot.getX() - 2, bot.getY(), bot.getZ(), java.util.Set.of(), -90, 0, true);
+						net.minecraft.world.phys.Vec3 before = bot.position();
 						player.setSprinting(true);
 						player.attack(bot);
 						java.util.concurrent.CompletableFuture.delayedExecutor(500, java.util.concurrent.TimeUnit.MILLISECONDS).execute(() -> server.execute(() ->
-							PVPTraining.LOG.info("[debugHit] {} moved {} blocks after the hit", bot.getName().getString(), String.format("%.2f", bot.getEntityPos().distanceTo(before)))));
+							PVPTraining.LOG.info("[debugHit] {} moved {} blocks after the hit", bot.getName().getString(), String.format("%.2f", bot.position().distanceTo(before)))));
 						return;
 					}
 				});
@@ -161,19 +185,19 @@ public class PVPTrainingClient implements ClientModInitializer {
 	}
 
 	private interface ServerAction {
-		void run(IntegratedServer server, ServerPlayerEntity player);
+		void run(IntegratedServer server, ServerPlayer player);
 	}
 
-	private static void onServer(MinecraftClient client, ServerAction action) {
+	private static void onServer(Minecraft client, ServerAction action) {
 		client.execute(() -> {
-			IntegratedServer server = client.getServer();
+			IntegratedServer server = client.getSingleplayerServer();
 			if (server == null || client.player == null || !Live.practiceWorld) {
 				Live.error("You are not in the practice world yet.");
 				return;
 			}
-			java.util.UUID uuid = client.player.getUuid();
+			java.util.UUID uuid = client.player.getUUID();
 			server.execute(() -> {
-				ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
+				ServerPlayer player = server.getPlayerList().getPlayer(uuid);
 				if (player != null) action.run(server, player);
 			});
 		});

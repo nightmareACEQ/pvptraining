@@ -1,0 +1,109 @@
+name: Build Fabric client
+
+on:
+  push:
+    branches:
+      - "arena/8fea08ca-pvptraining"
+    paths:
+      - "mod/**"
+      - ".github/workflows/build-client.yml"
+  pull_request:
+    paths:
+      - "mod/**"
+      - ".github/workflows/build-client.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-client:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Build Minecraft 26.3 Fabric mod
+        working-directory: mod
+        run: set -o pipefail; ./gradlew --no-daemon build 2>&1 | tee build.log
+
+      # On an explicit packaging run, keep a directly downloadable installable JAR on the active branch.
+      # This is intentionally not done for ordinary push builds.
+      - name: Publish installable JAR to branch downloads
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: mod
+        run: |
+          mkdir -p ../downloads
+          cp build/libs/*.jar ../downloads/PVPTraining-mc26.3.jar
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/PVPTraining-mc26.3.jar
+          if git diff --cached --quiet; then
+            echo "The branch already has the current client JAR."
+          else
+            git commit -m "Package PVPTraining Minecraft 26.3 client"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Publish compiler diagnostics
+        if: failure()
+        working-directory: mod
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          lines = Path("build.log").read_text(errors="replace").splitlines()
+          diagnostics = []
+          for i, line in enumerate(lines):
+              match = re.match(r"(.+\.java):(\d+): error: (.+)", line)
+              if not match:
+                  continue
+              context = []
+              for detail in lines[i + 1:i + 4]:
+                  if re.match(r".+\.java:\d+: error:", detail):
+                      break
+                  if detail.strip():
+                      context.append(detail.strip())
+              message = match.group(3) + (" — " + "; ".join(context) if context else "")
+              escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error file=mod/{match.group(1)},line={match.group(2)}::{escaped}")
+              diagnostics.append(f"- `{match.group(1)}:{match.group(2)}` {message}")
+          if diagnostics:
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  summary.write("## Java compiler diagnostics\n" + "\n".join(diagnostics) + "\n")
+          else:
+              for line in lines[-30:]:
+                  if line.strip():
+                      escaped = line.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                      print(f"::error::{escaped}")
+          PY
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvptraining-build-log
+          path: mod/build.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Show built jars
+        working-directory: mod
+        run: find build -type f -name '*.jar' -print || true
+
+      - name: Upload installable mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvptraining-client-jar
+          path: mod/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14

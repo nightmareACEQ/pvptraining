@@ -12,9 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Kits the trainee saved with /kit save. A kit is the whole inventory exactly as it was:
@@ -83,12 +83,12 @@ public final class CustomKits {
 
 	/* ------------------------------------------------------------------ public */
 
-	public static synchronized int saveKit(ServerPlayerEntity player, String name, String mode) {
-		DynamicOps<JsonElement> ops = player.getRegistryManager().getOps(JsonOps.INSTANCE);
+	public static synchronized int saveKit(ServerPlayer player, String name, String mode) {
+		DynamicOps<JsonElement> ops = player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
 		JsonObject kit = new JsonObject();
 		int count = 0;
-		for (int i = 0; i < 36; i++) count += put(kit, "slot" + i, player.getInventory().getStack(i), ops);
-		for (EquipmentSlot slot : WORN) count += put(kit, slot.getName(), player.getEquippedStack(slot), ops);
+		for (int i = 0; i < 36; i++) count += put(kit, "slot" + i, player.getInventory().getItem(i), ops);
+		for (EquipmentSlot slot : WORN) count += put(kit, slot.getName(), player.getItemBySlot(slot), ops);
 		kitsFor(mode).add(name, kit);
 		data().getAsJsonObject("active").addProperty(mode, name);
 		save();
@@ -141,17 +141,17 @@ public final class CustomKits {
 	}
 
 	/** Puts a saved kit on the player. Returns false if there is no such kit. */
-	public static synchronized boolean apply(ServerPlayerEntity player, String mode, String name) {
+	public static synchronized boolean apply(ServerPlayer player, String mode, String name) {
 		JsonObject kits = kitsFor(mode);
 		if (name == null || !kits.has(name)) return false;
 		JsonObject kit = kits.getAsJsonObject(name);
-		DynamicOps<JsonElement> ops = player.getRegistryManager().getOps(JsonOps.INSTANCE);
-		player.getInventory().clear();
+		DynamicOps<JsonElement> ops = player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+		player.getInventory().clearContent();
 		for (int i = 0; i < 36; i++) {
 			ItemStack stack = read(kit, "slot" + i, ops);
-			if (!stack.isEmpty()) player.getInventory().setStack(i, stack);
+			if (!stack.isEmpty()) player.getInventory().setItem(i, stack);
 		}
-		for (EquipmentSlot slot : WORN) player.equipStack(slot, read(kit, slot.getName(), ops));
+		for (EquipmentSlot slot : WORN) player.setItemSlot(slot, read(kit, slot.getName(), ops));
 		return true;
 	}
 
