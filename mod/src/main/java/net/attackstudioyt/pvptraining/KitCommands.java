@@ -9,12 +9,12 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.ArrayList;
 import java.util.List;
 import net.attackstudioyt.pvptraining.session.SessionManager;
-import net.minecraft.command.CommandSource;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * /kit save &lt;name&gt; &lt;mace|cpvp|spear|elytra&gt; and friends. Build the layout you like in the
@@ -23,44 +23,44 @@ import net.minecraft.util.Formatting;
 public final class KitCommands {
 	private KitCommands() {}
 
-	private static final SuggestionProvider<ServerCommandSource> MODES = (ctx, builder) -> CommandSource.suggestMatching(CustomKits.modeWords(), builder);
-	private static final SuggestionProvider<ServerCommandSource> NAMES = (ctx, builder) -> {
+	private static final SuggestionProvider<CommandSourceStack> MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(CustomKits.modeWords(), builder);
+	private static final SuggestionProvider<CommandSourceStack> NAMES = (ctx, builder) -> {
 		List<String> all = new ArrayList<>();
 		for (String word : CustomKits.modeWords()) all.addAll(CustomKits.names(CustomKits.modeId(word)));
-		return CommandSource.suggestMatching(all, builder);
+		return SharedSuggestionProvider.suggest(all, builder);
 	};
 
-	public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
-		dispatcher.register(CommandManager.literal("kit")
-			.then(CommandManager.literal("save")
-				.then(CommandManager.argument("name", StringArgumentType.word())
-					.then(CommandManager.argument("mode", StringArgumentType.word()).suggests(MODES).executes(KitCommands::save))))
-			.then(CommandManager.literal("edit")
-				.then(CommandManager.argument("mode", StringArgumentType.word()).suggests(MODES).executes(KitCommands::edit)))
-			.then(CommandManager.literal("load")
-				.then(CommandManager.argument("name", StringArgumentType.word()).suggests(NAMES).executes(KitCommands::load)))
-			.then(CommandManager.literal("use")
-				.then(CommandManager.argument("name", StringArgumentType.word()).suggests(NAMES).executes(KitCommands::use)))
-			.then(CommandManager.literal("default")
-				.then(CommandManager.argument("mode", StringArgumentType.word()).suggests(MODES).executes(KitCommands::useDefault)))
-			.then(CommandManager.literal("delete")
-				.then(CommandManager.argument("name", StringArgumentType.word()).suggests(NAMES).executes(KitCommands::delete)))
-			.then(CommandManager.literal("list").executes(KitCommands::list)));
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+		dispatcher.register(Commands.literal("kit")
+			.then(Commands.literal("save")
+				.then(Commands.argument("name", StringArgumentType.word())
+					.then(Commands.argument("mode", StringArgumentType.word()).suggests(MODES).executes(KitCommands::save))))
+			.then(Commands.literal("edit")
+				.then(Commands.argument("mode", StringArgumentType.word()).suggests(MODES).executes(KitCommands::edit)))
+			.then(Commands.literal("load")
+				.then(Commands.argument("name", StringArgumentType.word()).suggests(NAMES).executes(KitCommands::load)))
+			.then(Commands.literal("use")
+				.then(Commands.argument("name", StringArgumentType.word()).suggests(NAMES).executes(KitCommands::use)))
+			.then(Commands.literal("default")
+				.then(Commands.argument("mode", StringArgumentType.word()).suggests(MODES).executes(KitCommands::useDefault)))
+			.then(Commands.literal("delete")
+				.then(Commands.argument("name", StringArgumentType.word()).suggests(NAMES).executes(KitCommands::delete)))
+			.then(Commands.literal("list").executes(KitCommands::list)));
 	}
 
 	/* ---------------------------------------------------------------- helpers */
 
-	private static ServerPlayerEntity trainee(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
-		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+	private static ServerPlayer trainee(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = ctx.getSource().getPlayerOrException();
 		if (!Live.practiceWorld) throw fail("Kits only work in the PVPTraining world. Press Connect in the app first.");
 		return player;
 	}
 
 	private static CommandSyntaxException fail(String message) {
-		return new SimpleCommandExceptionType(Text.literal(message)).create();
+		return new SimpleCommandExceptionType(Component.literal(message)).create();
 	}
 
-	private static String mode(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+	private static String mode(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
 		String typed = StringArgumentType.getString(ctx, "mode");
 		String mode = CustomKits.modeId(typed);
 		if (mode == null) throw fail("Unknown gamemode \"" + typed + "\". Use mace, cpvp, spear or elytra.");
@@ -72,8 +72,8 @@ public final class KitCommands {
 		return m == null ? mode : m.name;
 	}
 
-	private static void ok(CommandContext<ServerCommandSource> ctx, String text) {
-		ctx.getSource().sendFeedback(() -> Text.literal("Kits: ").formatted(Formatting.GOLD).append(Text.literal(text).formatted(Formatting.GRAY)), false);
+	private static void ok(CommandContext<CommandSourceStack> ctx, String text) {
+		ctx.getSource().sendSuccess(() -> Component.literal("Kits: ").withStyle(ChatFormatting.GOLD).append(Component.literal(text).withStyle(ChatFormatting.GRAY)), false);
 	}
 
 	private static void noSession() throws CommandSyntaxException {
@@ -82,8 +82,8 @@ public final class KitCommands {
 
 	/* --------------------------------------------------------------- commands */
 
-	private static int save(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
-		ServerPlayerEntity player = trainee(ctx);
+	private static int save(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = trainee(ctx);
 		String mode = mode(ctx);
 		String name = StringArgumentType.getString(ctx, "name");
 		int items = CustomKits.saveKit(player, name, mode);
@@ -95,8 +95,8 @@ public final class KitCommands {
 		return 1;
 	}
 
-	private static int edit(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
-		ServerPlayerEntity player = trainee(ctx);
+	private static int edit(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = trainee(ctx);
 		noSession();
 		String mode = mode(ctx);
 		Kits.give(player, mode, false);
@@ -104,18 +104,18 @@ public final class KitCommands {
 		return 1;
 	}
 
-	private static int load(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
-		ServerPlayerEntity player = trainee(ctx);
+	private static int load(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = trainee(ctx);
 		noSession();
 		String name = StringArgumentType.getString(ctx, "name");
 		String mode = CustomKits.modeOf(name);
 		if (mode == null || !CustomKits.apply(player, mode, name)) throw fail("No kit called \"" + name + "\". See /kit list.");
-		player.playerScreenHandler.syncState();
+		player.inventoryMenu.sendAllDataToRemote();
 		ok(ctx, "loaded \"" + name + "\" (" + modeName(mode) + ").");
 		return 1;
 	}
 
-	private static int use(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+	private static int use(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
 		trainee(ctx);
 		String name = StringArgumentType.getString(ctx, "name");
 		String mode = CustomKits.modeOf(name);
@@ -124,7 +124,7 @@ public final class KitCommands {
 		return 1;
 	}
 
-	private static int useDefault(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+	private static int useDefault(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
 		trainee(ctx);
 		String mode = mode(ctx);
 		CustomKits.setActive(mode, null);
@@ -132,7 +132,7 @@ public final class KitCommands {
 		return 1;
 	}
 
-	private static int delete(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+	private static int delete(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
 		trainee(ctx);
 		String name = StringArgumentType.getString(ctx, "name");
 		String mode = CustomKits.modeOf(name);
@@ -141,7 +141,7 @@ public final class KitCommands {
 		return 1;
 	}
 
-	private static int list(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+	private static int list(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
 		trainee(ctx);
 		boolean any = false;
 		for (String word : CustomKits.modeWords()) {

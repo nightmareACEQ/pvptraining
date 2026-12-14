@@ -7,11 +7,11 @@ import net.attackstudioyt.pvptraining.Catalog;
 import net.attackstudioyt.pvptraining.Live;
 import net.attackstudioyt.pvptraining.PVPTraining;
 import net.attackstudioyt.pvptraining.Progress;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 
 /** Owns the one running session. Server thread only. */
 public final class SessionManager {
@@ -24,7 +24,7 @@ public final class SessionManager {
 	}
 
 	/** Returns null on success, or a message for the trainee. */
-	public static String start(ServerPlayerEntity player, String modeId, String activity, String id) {
+	public static String start(ServerPlayer player, String modeId, String activity, String id) {
 		Catalog catalog = Catalog.get();
 		Catalog.Mode mode = catalog.mode(modeId);
 		if (mode == null) return "Unknown gamemode: " + modeId;
@@ -53,7 +53,7 @@ public final class SessionManager {
 
 	public static void tick() {
 		if (current == null) return;
-		if (current.isFinished() || current.player.isDisconnected()) {
+		if (current.isFinished() || current.player.hasDisconnected()) {
 			stop();
 			return;
 		}
@@ -69,8 +69,8 @@ public final class SessionManager {
 		String scoreText = drill.lowerIsBetter && score <= 0 ? "no time" : Session.fmt(score) + " " + drill.unit;
 		progress.log(modeId, drill.name, scoreText + (medal > 0 ? " · " + medalName : ""));
 		finishReport(s, progress, drill.name + ": " + scoreText + (medal > 0 ? ", " + medalName + " medal" : ""), medal, false);
-		Formatting colour = medal == 3 ? Formatting.GOLD : medal == 2 ? Formatting.WHITE : medal == 1 ? Formatting.RED : Formatting.GRAY;
-		s.title(Text.literal(medal > 0 ? medalName : "Finished").formatted(colour, Formatting.BOLD), Text.literal(scoreText), 60);
+		ChatFormatting colour = medal == 3 ? ChatFormatting.GOLD : medal == 2 ? ChatFormatting.WHITE : medal == 1 ? ChatFormatting.RED : ChatFormatting.GRAY;
+		s.title(Component.literal(medal > 0 ? medalName : "Finished").withStyle(colour, ChatFormatting.BOLD), Component.literal(scoreText), 60);
 	}
 
 	static void reportDuel(Session s, String modeId, Catalog.Tier tier, boolean won, int mine, int theirs) {
@@ -79,7 +79,7 @@ public final class SessionManager {
 		String result = (won ? "Won " : "Lost ") + mine + "-" + theirs;
 		progress.log(modeId, "Duel: " + tier.name + " bot", result);
 		finishReport(s, progress, result + " against the " + tier.name + " bot", 0, won);
-		s.title(Text.literal(won ? "Victory" : "Defeat").formatted(won ? Formatting.GREEN : Formatting.RED, Formatting.BOLD), Text.literal(mine + " - " + theirs), 60);
+		s.title(Component.literal(won ? "Victory" : "Defeat").withStyle(won ? ChatFormatting.GREEN : ChatFormatting.RED, ChatFormatting.BOLD), Component.literal(mine + " - " + theirs), 60);
 	}
 
 	private static void finishReport(Session s, Progress progress, String summary, int medal, boolean won) {
@@ -97,12 +97,12 @@ public final class SessionManager {
 		msg.add("progress", progress.toJson());
 		Live.OUTBOX.add(msg);
 		boolean good = medal > 0 || won;
-		s.cue(good ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.BLOCK_BEACON_DEACTIVATE, good ? 0.9F : 1.0F, good ? (medal == 3 ? 1.2F : 1.0F) : 0.8F);
+		s.cue(good ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.BEACON_DEACTIVATE, good ? 0.9F : 1.0F, good ? (medal == 3 ? 1.2F : 1.0F) : 0.8F);
 
 		for (String id : unlocked) {
 			String name = Catalog.get().mode(id).name;
-			s.player.sendMessage(Text.literal("Skill branch unlocked: " + name).formatted(Formatting.AQUA, Formatting.BOLD), false);
-			s.world.playSound(null, s.player.getBlockPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 1, 1);
+			s.player.displayClientMessage(Component.literal("Skill branch unlocked: " + name).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), false);
+			s.world.playSound(null, s.player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 1);
 		}
 	}
 }

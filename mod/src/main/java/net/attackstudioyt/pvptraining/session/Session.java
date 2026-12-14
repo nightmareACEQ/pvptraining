@@ -19,20 +19,20 @@ import net.attackstudioyt.pvptraining.Live;
 import net.attackstudioyt.pvptraining.bot.BotPlayer;
 import net.attackstudioyt.pvptraining.world.Arena;
 import net.attackstudioyt.pvptraining.world.ArenaBuilder;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.boss.BossBar;
-import net.minecraft.entity.boss.ServerBossBar;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
-import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
-import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 /** One drill or duel, from countdown to result. Runs entirely on the server thread. */
 public abstract class Session {
@@ -41,23 +41,23 @@ public abstract class Session {
 	private final long startedAt = System.currentTimeMillis();
 	private boolean reportSaved;
 
-	protected final ServerPlayerEntity player;
-	protected final ServerWorld world;
+	protected final ServerPlayer player;
+	protected final ServerLevel world;
 	protected final String modeId;
 	protected final Arena arena;
-	protected final ServerBossBar bar;
+	protected final ServerBossEvent bar;
 	protected final List<BotPlayer> bots = new ArrayList<>();
 	protected int ticks;
 	/** Ticks left in the 3-2-1 before play starts; 0 once live. */
 	protected int countdown;
 	private boolean finished;
 
-	protected Session(ServerPlayerEntity player, String modeId) {
+	protected Session(ServerPlayer player, String modeId) {
 		this.player = player;
-		this.world = (ServerWorld) player.getEntityWorld();
+		this.world = (ServerLevel) player.level();
 		this.modeId = modeId;
 		this.arena = arenaFor(modeId);
-		this.bar = new ServerBossBar(Text.literal(""), BossBar.Color.YELLOW, BossBar.Style.PROGRESS);
+		this.bar = new ServerBossEvent(Component.literal(""), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
 		this.bar.addPlayer(player);
 	}
 
@@ -72,7 +72,7 @@ public abstract class Session {
 		};
 	}
 
-	public ServerPlayerEntity trainee() {
+	public ServerPlayer trainee() {
 		return player;
 	}
 
@@ -106,13 +106,13 @@ public abstract class Session {
 		if (countdown > 0) {
 			if (countdown % 20 == 0) {
 				int n = countdown / 20;
-				title(Text.literal(String.valueOf(n)).formatted(Formatting.GOLD), null, 12);
+				title(Component.literal(String.valueOf(n)).withStyle(ChatFormatting.GOLD), null, 12);
 				sound(n);
 			}
 			countdown--;
 			if (countdown == 0) {
-				title(Text.literal("GO").formatted(Formatting.GREEN, Formatting.BOLD), null, 14);
-				world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), SoundCategory.PLAYERS, 1, 2);
+				title(Component.literal("GO").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), null, 14);
+				world.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 1, 2);
 				for (BotPlayer bot : bots) if (bot.brain != null) bot.brain.frozen = false;
 			}
 		} else live();
@@ -122,7 +122,7 @@ public abstract class Session {
 	}
 
 	private void sound(int n) {
-		world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(), SoundCategory.PLAYERS, 1, 1.0F + (3 - n) * 0.15F);
+		world.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS, 1, 1.0F + (3 - n) * 0.15F);
 	}
 
 	/* ---------------------------------------------------------------- helpers */
@@ -133,11 +133,11 @@ public abstract class Session {
 	}
 
 	protected void toSpawn() {
-		Vec3d p = arena.playerSpawn();
-		player.teleport(world, p.x, p.y, p.z, Set.of(), -90, 0, true);
-		player.setVelocity(Vec3d.ZERO);
+		Vec3 p = arena.playerSpawn();
+		player.teleportTo(world, p.x, p.y, p.z, Set.of(), -90, 0, true);
+		player.setDeltaMovement(Vec3.ZERO);
 		player.fallDistance = 0;
-		if (player.isGliding()) player.stopGliding();
+		if (player.isFallFlying()) player.stopFallFlying();
 	}
 
 	protected BotPlayer spawnBot(String botName) {
@@ -148,34 +148,34 @@ public abstract class Session {
 	}
 
 	protected void placeBot(BotPlayer bot) {
-		Vec3d p = arena.botSpawn();
-		bot.teleport(world, p.x, p.y, p.z, Set.of(), 90, 0, true);
-		bot.setVelocity(Vec3d.ZERO);
+		Vec3 p = arena.botSpawn();
+		bot.teleportTo(world, p.x, p.y, p.z, Set.of(), 90, 0, true);
+		bot.setDeltaMovement(Vec3.ZERO);
 		bot.fallDistance = 0;
-		if (bot.isGliding()) bot.stopGliding();
+		if (bot.isFallFlying()) bot.stopFallFlying();
 	}
 
-	protected void title(Text title, Text subtitle, int stay) {
-		player.networkHandler.sendPacket(new TitleFadeS2CPacket(2, stay, 6));
-		if (subtitle != null) player.networkHandler.sendPacket(new SubtitleS2CPacket(subtitle));
-		player.networkHandler.sendPacket(new TitleS2CPacket(title));
+	protected void title(Component title, Component subtitle, int stay) {
+		player.connection.send(new ClientboundSetTitlesAnimationPacket(2, stay, 6));
+		if (subtitle != null) player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
+		player.connection.send(new ClientboundSetTitleTextPacket(title));
 	}
 
 	protected void say(String text, String tone) {
-		Formatting colour = "good".equals(tone) ? Formatting.GREEN : "bad".equals(tone) ? Formatting.RED : Formatting.GRAY;
-		player.sendMessage(Text.literal(text).formatted(colour), true);
-		if ("bad".equals(tone)) cue(SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), 0.8F, 0.6F);
+		ChatFormatting colour = "good".equals(tone) ? ChatFormatting.GREEN : "bad".equals(tone) ? ChatFormatting.RED : ChatFormatting.GRAY;
+		player.displayClientMessage(Component.literal(text).withStyle(colour), true);
+		if ("bad".equals(tone)) cue(SoundEvents.NOTE_BLOCK_BASS.value(), 0.8F, 0.6F);
 		Live.event(text, tone);
 	}
 
 	/** Plays a sound only the trainee hears, at their position. */
-	protected void cue(net.minecraft.sound.SoundEvent sound, float volume, float pitch) {
-		world.playSound(null, player.getBlockPos(), sound, SoundCategory.PLAYERS, volume, pitch);
+	protected void cue(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+		world.playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, volume, pitch);
 	}
 
-	protected void setBar(String text, float progress, BossBar.Color color) {
-		bar.setName(Text.literal(text));
-		bar.setPercent(Math.max(0, Math.min(1, progress)));
+	protected void setBar(String text, float progress, BossEvent.BossBarColor color) {
+		bar.setName(Component.literal(text));
+		bar.setProgress(Math.max(0, Math.min(1, progress)));
 		bar.setColor(color);
 	}
 
@@ -258,18 +258,18 @@ public abstract class Session {
 		if (finished) return;
 		if (!reportSaved) saveCombatReport("Stopped or interrupted");
 		finished = true;
-		bar.clearPlayers();
+		bar.removeAllPlayers();
 		for (BotPlayer bot : bots) bot.remove();
 		bots.clear();
 		ArenaBuilder.reset(world, arena);
 		Live.session = null;
-		if (!player.isDisconnected()) {
-			player.getInventory().clear();
-			player.clearStatusEffects();
+		if (!player.hasDisconnected()) {
+			player.getInventory().clearContent();
+			player.removeAllEffects();
 			player.setHealth(player.getMaxHealth());
-			if (player.isGliding()) player.stopGliding();
-			Vec3d hub = Arena.HUB.center();
-			player.teleport(world, hub.x, hub.y, hub.z, Set.of(), 0, 0, true);
+			if (player.isFallFlying()) player.stopFallFlying();
+			Vec3 hub = Arena.HUB.center();
+			player.teleportTo(world, hub.x, hub.y, hub.z, Set.of(), 0, 0, true);
 		}
 	}
 }

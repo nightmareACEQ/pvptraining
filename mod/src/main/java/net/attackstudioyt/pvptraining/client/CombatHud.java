@@ -3,6 +3,7 @@ package net.attackstudioyt.pvptraining.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -12,23 +13,22 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /** Low-cost, read-only combat telemetry overlay for locally hosted training sessions. */
 final class CombatHud {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("pvptraining-client.json");
-	private static final Identifier HUD_ID = Identifier.of("pvptraining", "combat_telemetry");
+	private static final Identifier HUD_ID = Identifier.fromNamespaceAndPath("pvptraining", "combat_telemetry");
 	private static final String[] NO_LINES = new String[0];
 	private static boolean enabled = true;
-	private static KeyBinding toggle;
+	private static KeyMapping toggle;
 	private static JsonObject cachedSnapshot;
 	private static String[] cachedLines = NO_LINES;
 	private static int cachedWidth = 184;
@@ -37,25 +37,25 @@ final class CombatHud {
 
 	static void initialize() {
 		load();
-		KeyBinding.Category category = new KeyBinding.Category(Identifier.of("pvptraining", "combat"));
-		toggle = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-			"key.pvptraining.toggle_combat_hud", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
+		KeyMapping.Category category = new KeyMapping.Category(Identifier.fromNamespaceAndPath("pvptraining", "combat"));
+		toggle = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+			"key.pvptraining.toggle_combat_hud", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, HUD_ID, CombatHud::render);
 	}
 
-	static void tick(MinecraftClient client) {
-		while (toggle != null && toggle.wasPressed()) {
+	static void tick(Minecraft client) {
+		while (toggle != null && toggle.consumeClick()) {
 			enabled = !enabled;
 			save();
 			if (client.player != null) {
-				client.player.sendMessage(Text.translatable(enabled
+				client.player.displayClientMessage(Component.translatable(enabled
 					? "text.pvptraining.combat_hud.enabled"
 					: "text.pvptraining.combat_hud.disabled"), true);
 			}
 		}
 	}
 
-	private static void render(DrawContext context, RenderTickCounter tickCounter) {
+	private static void render(GuiGraphics context, DeltaTracker tickCounter) {
 		if (!enabled) return;
 		JsonObject session = Live.session;
 		if (session == null) {
@@ -65,7 +65,7 @@ final class CombatHud {
 		}
 		if (session != cachedSnapshot) refresh(session);
 		if (cachedLines.length == 0) return;
-		MinecraftClient client = MinecraftClient.getInstance();
+		Minecraft client = Minecraft.getInstance();
 		if (client.player == null) return;
 
 		int x = 8;
@@ -77,7 +77,7 @@ final class CombatHud {
 		for (int i = 0; i < cachedLines.length; i++) {
 			int color = i == 0 ? 0xFFFFC76A : i == 1 ? 0xFFFFFFFF : i == cachedLines.length - 1
 				? 0xFF858D9D : 0xFFE0E4EC;
-			context.drawTextWithShadow(client.textRenderer, cachedLines[i], x + 8, y + 4 + i * lineHeight, color);
+			context.drawString(client.font, cachedLines[i], x + 8, y + 4 + i * lineHeight, color);
 		}
 	}
 
@@ -109,9 +109,9 @@ final class CombatHud {
 		lines.add("H toggles · reports saved locally after a run");
 		cachedLines = lines.toArray(String[]::new);
 
-		MinecraftClient client = MinecraftClient.getInstance();
+		Minecraft client = Minecraft.getInstance();
 		int width = 184;
-		for (String line : cachedLines) width = Math.max(width, client.textRenderer.getWidth(line) + 16);
+		for (String line : cachedLines) width = Math.max(width, client.font.width(line) + 16);
 		cachedWidth = Math.min(360, width);
 	}
 

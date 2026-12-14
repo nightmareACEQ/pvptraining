@@ -1,11 +1,11 @@
 package net.attackstudioyt.pvptraining.bot;
 
 import net.attackstudioyt.pvptraining.world.Arena;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Fights with the Mace kit. The same brain drives all three Mace-family duels:
@@ -55,7 +55,7 @@ public class MaceBrain extends BotBrain {
 		nextDiveAt = age + 40 + random.nextInt(40);
 		nextElyAt = age + 60 + random.nextInt(60);
 		nextLungeAt = age + 30;
-		if (bot.isGliding()) bot.stopGliding();
+		if (bot.isFallFlying()) bot.stopFallFlying();
 		bot.wearFromInventory(Items.NETHERITE_CHESTPLATE);
 	}
 
@@ -73,7 +73,7 @@ public class MaceBrain extends BotBrain {
 			tickDive();
 			return;
 		}
-		if (bot.isOnGround() && eatIfNeeded()) return;
+		if (bot.onGround() && eatIfNeeded()) return;
 		if (tickShield()) return;
 
 		if (variant == Variant.ELYTRA && age >= nextElyAt && startElytra()) return;
@@ -86,17 +86,17 @@ public class MaceBrain extends BotBrain {
 	/* ------------------------------------------------------------------ melee */
 
 	private void melee() {
-		boolean targetShielding = target instanceof PlayerEntity p && p.isBlocking();
+		boolean targetShielding = target instanceof Player p && p.isBlocking();
 		bot.select(targetShielding ? Items.NETHERITE_AXE : Items.NETHERITE_SWORD);
 		faceTarget();
 		approach(2.6, sprintResetTicks-- <= 0);
 
-		float charge = bot.getAttackCooldownProgress(0.5F);
+		float charge = bot.getAttackStrengthScale(0.5F);
 		boolean ready = charge >= 0.95F || (charge > 0.55F && random.nextFloat() < skill.earlySwingChance() * 0.08F);
 		double dist = distanceToTarget();
 
 		// set up a crit: jump a few ticks before the weapon is charged, swing on the way down
-		if (critTicks < 0 && bot.isOnGround() && dist < 3.8 && charge > 0.6F && charge < 0.95F && random.nextFloat() < skill.critChance() * 0.35F) {
+		if (critTicks < 0 && bot.onGround() && dist < 3.8 && charge > 0.6F && charge < 0.95F && random.nextFloat() < skill.critChance() * 0.35F) {
 			bot.inJump = true;
 			critTicks = 0;
 			return;
@@ -104,15 +104,15 @@ public class MaceBrain extends BotBrain {
 		bot.inJump = false;
 		if (critTicks >= 0) {
 			critTicks++;
-			boolean falling = bot.getVelocity().y < -0.08 && !bot.isOnGround();
+			boolean falling = bot.getDeltaMovement().y < -0.08 && !bot.onGround();
 			if (falling && ready && inReach(3.0)) {
 				bot.setSprinting(false);
 				strike();
 				critTicks = -1;
-			} else if (critTicks > 16 || (bot.isOnGround() && critTicks > 3)) critTicks = -1;
+			} else if (critTicks > 16 || (bot.onGround() && critTicks > 3)) critTicks = -1;
 			return;
 		}
-		if (ready && inReach(3.0) && canSee(target.getEyePos())) strike();
+		if (ready && inReach(3.0) && canSee(target.getEyePosition())) strike();
 	}
 
 	private void strike() {
@@ -127,18 +127,18 @@ public class MaceBrain extends BotBrain {
 			faceTarget();
 			bot.inForward = 0;
 			bot.inStrafe = 0;
-			boolean threatOver = target.isOnGround() || distanceToTarget() > 8;
+			boolean threatOver = target.onGround() || distanceToTarget() > 8;
 			if (shieldTicks == 0 || threatOver) {
-				bot.clearActiveItem();
+				bot.stopUsingItem();
 				shieldTicks = 0;
 			}
 			return shieldTicks > 0;
 		}
-		boolean incoming = !target.isOnGround() && target.getVelocity().y < -0.4 && target.getY() > bot.getY() + 2.5
-			&& horizontalDistance(target.getEntityPos()) < 5 && target.getMainHandStack().isOf(Items.MACE);
-		if (!incoming || !bot.isOnGround() || random.nextFloat() > skill.shieldChance()) return false;
+		boolean incoming = !target.onGround() && target.getDeltaMovement().y < -0.4 && target.getY() > bot.getY() + 2.5
+			&& horizontalDistance(target.position()) < 5 && target.getMainHandItem().is(Items.MACE);
+		if (!incoming || !bot.onGround() || random.nextFloat() > skill.shieldChance()) return false;
 		if (!bot.select(Items.SHIELD)) return false;
-		bot.use(Hand.MAIN_HAND);
+		bot.use(InteractionHand.MAIN_HAND);
 		shieldTicks = 24;
 		return true;
 	}
@@ -147,9 +147,9 @@ public class MaceBrain extends BotBrain {
 
 	private boolean startDive() {
 		double dist = distanceToTarget();
-		if (!bot.isOnGround() || dist < 1.2 || dist > 6.5) return false;
+		if (!bot.onGround() || dist < 1.2 || dist > 6.5) return false;
 		if (bot.hotbarSlot(Items.WIND_CHARGE) < 0 || bot.hotbarSlot(Items.MACE) < 0) return false;
-		if (bot.getItemCooldownManager().isCoolingDown(bot.getInventory().getStack(bot.hotbarSlot(Items.WIND_CHARGE)))) return false;
+		if (bot.getCooldowns().isOnCooldown(bot.getInventory().getItem(bot.hotbarSlot(Items.WIND_CHARGE)))) return false;
 		dive = Dive.LAUNCH;
 		diveTicks = 0;
 		bot.stopMoving();
@@ -161,9 +161,9 @@ public class MaceBrain extends BotBrain {
 		diveTicks++;
 		switch (dive) {
 			case LAUNCH -> {
-				bot.look(bot.getYaw(), 90);
+				bot.look(bot.getYRot(), 90);
 				bot.inJump = diveTicks == 2;
-				if (diveTicks == 3) bot.use(Hand.MAIN_HAND);
+				if (diveTicks == 3) bot.use(InteractionHand.MAIN_HAND);
 				if (diveTicks >= 5) {
 					dive = Dive.RISE;
 					bot.inJump = false;
@@ -172,8 +172,8 @@ public class MaceBrain extends BotBrain {
 			case RISE -> {
 				bot.select(Items.NETHERITE_SWORD);
 				steerOver();
-				if (bot.getVelocity().y <= 0.05 && diveTicks > 7) dive = Dive.FALL;
-				if (bot.isOnGround() && diveTicks > 12) endDive();
+				if (bot.getDeltaMovement().y <= 0.05 && diveTicks > 7) dive = Dive.FALL;
+				if (bot.onGround() && diveTicks > 12) endDive();
 			}
 			case FALL -> {
 				// Wind Burst throws the attacker back up after a smash. Good players ride that bounce
@@ -183,7 +183,7 @@ public class MaceBrain extends BotBrain {
 				else selectMace();
 				if (!bot.holding(Items.MACE)) bot.select(Items.MACE);
 				steerOver();
-				if (bot.getVelocity().y < -0.08 && inReach(3.4) && bot.fallDistance > 1.5F && lateEnough()) {
+				if (bot.getDeltaMovement().y < -0.08 && inReach(3.4) && bot.fallDistance > 1.5F && lateEnough()) {
 					bot.setSprinting(false);
 					bot.hit(target);
 					chainHits++;
@@ -194,7 +194,7 @@ public class MaceBrain extends BotBrain {
 					}
 					return;
 				}
-				if (bot.isOnGround() || diveTicks > 60) endDive();
+				if (bot.onGround() || diveTicks > 60) endDive();
 			}
 			default -> endDive();
 		}
@@ -215,7 +215,7 @@ public class MaceBrain extends BotBrain {
 	private void selectMace() {
 		// The density mace is the one-shot tool; fall back to whichever mace is on the bar.
 		for (int i = 0; i < 9; i++) {
-			if (bot.getInventory().getStack(i).isOf(Items.MACE) && i == 7) {
+			if (bot.getInventory().getItem(i).is(Items.MACE) && i == 7) {
 				bot.getInventory().setSelectedSlot(i);
 				return;
 			}
@@ -229,7 +229,7 @@ public class MaceBrain extends BotBrain {
 	 */
 	private boolean lateEnough() {
 		double above = bot.getY() - target.getY();
-		double nextTick = above + bot.getVelocity().y;
+		double nextTick = above + bot.getDeltaMovement().y;
 		return above < 2.6 || nextTick < 1.2;
 	}
 
@@ -245,9 +245,9 @@ public class MaceBrain extends BotBrain {
 
 	private boolean tryLunge() {
 		double dist = distanceToTarget();
-		if (!bot.isOnGround() || dist < 5 || dist > 16 || !canSee(target.getEyePos())) return false;
+		if (!bot.onGround() || dist < 5 || dist > 16 || !canSee(target.getEyePosition())) return false;
 		if (!bot.select(Items.NETHERITE_SPEAR)) return false;
-		Vec3d aim = perceivedTarget().add(0, 1.0, 0);
+		Vec3 aim = perceivedTarget().add(0, 1.0, 0);
 		if (bot.lookAt(aim, 180) > 6) return true; // spend this tick turning
 		bot.setSprinting(true);
 		bot.stab();
@@ -260,7 +260,7 @@ public class MaceBrain extends BotBrain {
 
 	private boolean startElytra() {
 		double dist = distanceToTarget();
-		if (!bot.isOnGround() || dist < 6 || dist > 45) return false;
+		if (!bot.onGround() || dist < 6 || dist > 45) return false;
 		if (bot.hotbarSlot(Items.FIREWORK_ROCKET) < 0 || bot.hotbarSlot(Items.MACE) < 0) return false;
 		if (!bot.wearFromInventory(Items.ELYTRA)) return false;
 		ely = Ely.TAKEOFF;
@@ -275,13 +275,13 @@ public class MaceBrain extends BotBrain {
 		elyTicks++;
 		switch (ely) {
 			case TAKEOFF -> {
-				bot.look(bot.getYaw(), -70);
+				bot.look(bot.getYRot(), -70);
 				bot.inJump = elyTicks <= 2;
-				if (elyTicks >= 4 && !bot.isOnGround()) {
+				if (elyTicks >= 4 && !bot.onGround()) {
 					bot.inJump = false;
-					bot.startGliding();
+					bot.startFallFlying();
 					bot.select(Items.FIREWORK_ROCKET);
-					bot.use(Hand.MAIN_HAND);
+					bot.use(InteractionHand.MAIN_HAND);
 					rocketsFired = 1;
 					lastRocketAt = age;
 					ely = Ely.CLIMB;
@@ -289,13 +289,13 @@ public class MaceBrain extends BotBrain {
 			}
 			case CLIMB -> {
 				// climb away from the target so the dive has room to line up
-				Vec3d away = bot.getEntityPos().subtract(target.getEntityPos()).multiply(1, 0, 1);
-				float yaw = away.lengthSquared() < 0.01 ? bot.getYaw() : (float) (Math.atan2(away.z, away.x) * 180.0 / Math.PI) - 90.0F;
+				Vec3 away = bot.position().subtract(target.position()).multiply(1, 0, 1);
+				float yaw = away.lengthSqr() < 0.01 ? bot.getYRot() : (float) (Math.atan2(away.z, away.x) * 180.0 / Math.PI) - 90.0F;
 				bot.look(yaw, -72);
 				double climbed = bot.getY() - elyStartY;
 				if (climbed < skill.elytraClimb() && rocketsFired < 3 && age - lastRocketAt > 14) {
 					bot.select(Items.FIREWORK_ROCKET);
-					bot.use(Hand.MAIN_HAND);
+					bot.use(InteractionHand.MAIN_HAND);
 					rocketsFired++;
 					lastRocketAt = age;
 				}
@@ -304,43 +304,43 @@ public class MaceBrain extends BotBrain {
 					ely = Ely.DIVE;
 					elyTicks = 0;
 				}
-				if (!bot.isGliding() && elyTicks > 8) abortElytra();
+				if (!bot.isFallFlying() && elyTicks > 8) abortElytra();
 			}
 			case DIVE -> {
 				bot.select(Items.NETHERITE_SWORD);
-				Vec3d aim = perceivedTarget().add(0, 1.0, 0);
+				Vec3 aim = perceivedTarget().add(0, 1.0, 0);
 				bot.lookAt(aim, 14 + skill.turnSpeed() * 0.4F);
-				if (skill.difficulty >= 6 && elyTicks == 12 && bot.getPitch() > 35) {
+				if (skill.difficulty >= 6 && elyTicks == 12 && bot.getXRot() > 35) {
 					bot.select(Items.FIREWORK_ROCKET);
-					bot.use(Hand.MAIN_HAND);
+					bot.use(InteractionHand.MAIN_HAND);
 				}
 				double height = bot.getY() - target.getY();
-				double flat = horizontalDistance(target.getEntityPos());
-				boolean closeEnough = (height < 12 && flat < 5) || bot.getEntityPos().distanceTo(target.getEntityPos()) < 9;
+				double flat = horizontalDistance(target.position());
+				boolean closeEnough = (height < 12 && flat < 5) || bot.position().distanceTo(target.position()) < 9;
 				if (closeEnough && height > 2.5) {
 					// wings off: gliding blocks the smash, and free fall is what builds fall distance
-					bot.stopGliding();
+					bot.stopFallFlying();
 					bot.wearFromInventory(Items.NETHERITE_CHESTPLATE);
 					ely = Ely.DROP;
 					elyTicks = 0;
-				} else if (!bot.isGliding() || bot.isOnGround() || elyTicks > 120) abortElytra();
+				} else if (!bot.isFallFlying() || bot.onGround() || elyTicks > 120) abortElytra();
 			}
 			case DROP -> {
 				selectMace();
 				steerOver();
-				if (bot.getVelocity().y < -0.08 && inReach(3.5) && bot.fallDistance > 1.5F && lateEnough()) {
+				if (bot.getDeltaMovement().y < -0.08 && inReach(3.5) && bot.fallDistance > 1.5F && lateEnough()) {
 					bot.hit(target);
 					abortElytra();
 					return;
 				}
-				if (bot.isOnGround() || elyTicks > 50) abortElytra();
+				if (bot.onGround() || elyTicks > 50) abortElytra();
 			}
 			default -> abortElytra();
 		}
 	}
 
 	private void abortElytra() {
-		if (bot.isGliding()) bot.stopGliding();
+		if (bot.isFallFlying()) bot.stopFallFlying();
 		bot.wearFromInventory(Items.NETHERITE_CHESTPLATE);
 		bot.inJump = false;
 		ely = Ely.NONE;

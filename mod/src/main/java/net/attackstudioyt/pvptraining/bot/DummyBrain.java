@@ -1,12 +1,12 @@
 package net.attackstudioyt.pvptraining.bot;
 
 import net.attackstudioyt.pvptraining.world.Arena;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 /** A target for drills. It never fights back: it stands, or wanders like a player dodging. */
 public class DummyBrain extends BotBrain {
@@ -14,7 +14,7 @@ public class DummyBrain extends BotBrain {
 
 	private final Style style;
 	private final boolean holdsTotem;
-	private Vec3d waypoint;
+	private Vec3 waypoint;
 	private int waypointTicks;
 	private int retotemIn = -1;
 	/** Totems popped since the brain was created. */
@@ -24,7 +24,7 @@ public class DummyBrain extends BotBrain {
 		super(bot, arena, new Skill(5), target);
 		this.style = style;
 		this.holdsTotem = holdsTotem;
-		if (holdsTotem) bot.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+		if (holdsTotem) bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
 	}
 
 	@Override
@@ -36,10 +36,10 @@ public class DummyBrain extends BotBrain {
 
 		if (style == Style.STILL) {
 			bot.stopMoving();
-			if (target != null) bot.lookAt(target.getEyePos(), 12);
+			if (target != null) bot.lookAt(target.getEyePosition(), 12);
 			// drift back to the spot if knocked away
-			Vec3d home = arena.botSpawn();
-			if (horizontalDistance(home) > 1.5 && bot.isOnGround()) walkTo(home, false);
+			Vec3 home = arena.botSpawn();
+			if (horizontalDistance(home) > 1.5 && bot.onGround()) walkTo(home, false);
 			return;
 		}
 
@@ -48,24 +48,24 @@ public class DummyBrain extends BotBrain {
 			waypointTicks = 40 + random.nextInt(60);
 		}
 		walkTo(waypoint, true);
-		bot.inJump = bot.isOnGround() && random.nextInt(34) == 0;
+		bot.inJump = bot.onGround() && random.nextInt(34) == 0;
 	}
 
-	private void walkTo(Vec3d point, boolean sprint) {
-		float yaw = (float) (MathHelper.atan2(point.z - bot.getZ(), point.x - bot.getX()) * 180.0 / Math.PI) - 90.0F;
-		float diff = MathHelper.wrapDegrees(yaw - bot.getYaw());
-		bot.look(bot.getYaw() + MathHelper.clamp(diff, -18, 18), 0);
+	private void walkTo(Vec3 point, boolean sprint) {
+		float yaw = (float) (Mth.atan2(point.z - bot.getZ(), point.x - bot.getX()) * 180.0 / Math.PI) - 90.0F;
+		float diff = Mth.wrapDegrees(yaw - bot.getYRot());
+		bot.look(bot.getYRot() + Mth.clamp(diff, -18, 18), 0);
 		bot.inForward = 1;
 		bot.inStrafe = 0;
 		bot.setSprinting(sprint);
 	}
 
 	private void tickTotem() {
-		boolean has = bot.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING);
+		boolean has = bot.getOffhandItem().is(Items.TOTEM_OF_UNDYING);
 		if (!has && retotemIn < 0) {
 			pops++;
 			retotemIn = 6;
 		}
-		if (retotemIn >= 0 && --retotemIn < 0) bot.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+		if (retotemIn >= 0 && --retotemIn < 0) bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
 	}
 }

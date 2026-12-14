@@ -9,22 +9,22 @@ import net.attackstudioyt.pvptraining.bot.BotPlayer;
 import net.attackstudioyt.pvptraining.bot.CrystalBrain;
 import net.attackstudioyt.pvptraining.bot.DummyBrain;
 import net.attackstudioyt.pvptraining.bot.Skill;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.boss.BossBar;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.item.Items;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.tag.DamageTypeTags;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** All twelve drills. Each one is a small rule set on top of the same session plumbing. */
 public class DrillSession extends Session {
@@ -62,12 +62,12 @@ public class DrillSession extends Session {
 	private boolean ringBuilt;
 
 	// spear_lunge
-	private Vec3d ring;
+	private Vec3 ring;
 
 	// crystal_speed
-	private final Map<Integer, Vec3d> crystals = new HashMap<>();
+	private final Map<Integer, Vec3> crystals = new HashMap<>();
 
-	public DrillSession(ServerPlayerEntity player, String modeId, Catalog.Drill drill) {
+	public DrillSession(ServerPlayer player, String modeId, Catalog.Drill drill) {
 		super(player, modeId);
 		this.drill = drill;
 		this.id = drill.id;
@@ -98,7 +98,7 @@ public class DrillSession extends Session {
 			}
 			default -> { }
 		}
-		title(Text.literal(drill.name).formatted(Formatting.GOLD, Formatting.BOLD), Text.literal(shortGoal()), 50);
+		title(Component.literal(drill.name).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), Component.literal(shortGoal()), 50);
 		beginCountdown();
 	}
 
@@ -139,8 +139,8 @@ public class DrillSession extends Session {
 
 	@Override
 	protected void live() {
-		if (player.isGliding()) lastGlideTick = ticks;
-		if (player.getMainHandStack().isOf(Items.CROSSBOW)) lastCrossbowTick = ticks;
+		if (player.isFallFlying()) lastGlideTick = ticks;
+		if (player.getMainHandItem().is(Items.CROSSBOW)) lastCrossbowTick = ticks;
 		trackAirtime();
 		switch (id) {
 			case "ely_climb" -> tickClimb();
@@ -158,21 +158,21 @@ public class DrillSession extends Session {
 
 		if (drill.seconds > 0) {
 			timeLeft--;
-			setBar(drill.name + "  ·  " + fmt(score) + " " + drill.unit + "  ·  " + (timeLeft / 20 + 1) + "s", timeLeft / (drill.seconds * 20.0F), BossBar.Color.YELLOW);
+			setBar(drill.name + "  ·  " + fmt(score) + " " + drill.unit + "  ·  " + (timeLeft / 20 + 1) + "s", timeLeft / (drill.seconds * 20.0F), BossEvent.BossBarColor.YELLOW);
 			if (timeLeft <= 0) finish();
 		} else {
 			String shown = id.equals("ely_climb") ? (score > 0 ? fmt(score) + "s best" : "no time yet") + "  ·  height " + Math.max(0, (int) (player.getY() - arena.y)) + "/" + CLIMB_HEIGHT : fmt(score) + " " + drill.unit;
-			setBar(drill.name + "  ·  " + shown + "  ·  " + attemptsLeft + " left", attemptsLeft / (float) drill.attempts, BossBar.Color.YELLOW);
+			setBar(drill.name + "  ·  " + shown + "  ·  " + attemptsLeft + " left", attemptsLeft / (float) drill.attempts, BossEvent.BossBarColor.YELLOW);
 			if (attemptsLeft <= 0) finish();
 		}
 	}
 
 	private void trackAirtime() {
 		if (!usesAttempts() || id.equals("ely_climb")) return;
-		if (!player.isOnGround()) {
+		if (!player.onGround()) {
 			airborne = true;
-			if (player.fallDistance > 3.5 || player.isGliding()) bigFall = true;
-			if (player.isGliding()) glidedThisAir = true;
+			if (player.fallDistance > 3.5 || player.isFallFlying()) bigFall = true;
+			if (player.isFallFlying()) glidedThisAir = true;
 			return;
 		}
 		if (!airborne) return;
@@ -204,7 +204,7 @@ public class DrillSession extends Session {
 			cartHit(source, taken);
 			return;
 		}
-		boolean smash = player.getMainHandStack().isOf(Items.MACE) && player.fallDistance > 1.5F && !player.isGliding();
+		boolean smash = player.getMainHandItem().is(Items.MACE) && player.fallDistance > 1.5F && !player.isFallFlying();
 		if (!smash) return;
 		int fell = (int) Math.round(player.fallDistance);
 		switch (id) {
@@ -243,7 +243,7 @@ public class DrillSession extends Session {
 	 * sprinting = a sprint-reset hit, falling and not sprinting = a critical.
 	 */
 	private void swordHit(DamageSource source, float taken) {
-		if (source.getSource() != player || taken < 5.0F) return;
+		if (source.getDirectEntity() != player || taken < 5.0F) return;
 		hits++;
 		bestSingle = Math.max(bestSingle, taken);
 		switch (id) {
@@ -260,7 +260,7 @@ public class DrillSession extends Session {
 				}
 			}
 			case "sword_crit" -> {
-				boolean crit = !player.isOnGround() && player.fallDistance > 0 && !player.isSprinting() && !player.isClimbing() && !player.isTouchingWater();
+				boolean crit = !player.onGround() && player.fallDistance > 0 && !player.isSprinting() && !player.onClimbable() && !player.isInWater();
 				if (crit) {
 					score++;
 					ding();
@@ -275,7 +275,7 @@ public class DrillSession extends Session {
 	 * counts if the crossbow was in hand moments before: a Flame bow cart is the other gamemode.
 	 */
 	private void cartHit(DamageSource source, float taken) {
-		if (!source.isIn(DamageTypeTags.IS_EXPLOSION) || taken < 4.0F) return;
+		if (!source.is(DamageTypeTags.IS_EXPLOSION) || taken < 4.0F) return;
 		if (modeId.equals("xbow") && ticks - lastCrossbowTick > 60) {
 			say("That cart was not set off with the crossbow. Light a fire and shoot through it.", "");
 			return;
@@ -317,7 +317,7 @@ public class DrillSession extends Session {
 	}
 
 	private void ding() {
-		world.playSound(null, player.getBlockPos(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.8F, 1.3F);
+		world.playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.3F);
 	}
 
 	@Override
@@ -355,14 +355,14 @@ public class DrillSession extends Session {
 
 	/** A ring of sea lanterns high above the pad: something solid to aim for, visible from the ground. */
 	private void buildRing(boolean place) {
-		BlockPos pad = BlockPos.ofFloored(arena.playerSpawn());
+		BlockPos pad = BlockPos.containing(arena.playerSpawn());
 		int y = arena.y + CLIMB_HEIGHT;
 		for (int dx = -RING_RADIUS - 1; dx <= RING_RADIUS + 1; dx++) {
 			for (int dz = -RING_RADIUS - 1; dz <= RING_RADIUS + 1; dz++) {
 				double d = Math.sqrt(dx * dx + dz * dz);
 				if (d < RING_RADIUS - 0.5 || d > RING_RADIUS + 0.9) continue;
 				BlockPos pos = new BlockPos(pad.getX() + dx, y, pad.getZ() + dz);
-				world.setBlockState(pos, place ? (((dx + dz) & 1) == 0 ? Blocks.SEA_LANTERN : Blocks.LIGHT_BLUE_STAINED_GLASS).getDefaultState() : Blocks.AIR.getDefaultState());
+				world.setBlockAndUpdate(pos, place ? (((dx + dz) & 1) == 0 ? Blocks.SEA_LANTERN : Blocks.LIGHT_BLUE_STAINED_GLASS).defaultBlockState() : Blocks.AIR.defaultBlockState());
 			}
 		}
 		ringBuilt = place;
@@ -373,18 +373,18 @@ public class DrillSession extends Session {
 		if (!ringBuilt) buildRing(true);
 		// a guide beam from the pad up to the ring, so "up there" is never in doubt
 		if (ticks % 5 == 0) {
-			Vec3d c = arena.playerSpawn();
-			for (int h = 4; h < CLIMB_HEIGHT; h += 4) world.spawnParticles(player, ParticleTypes.END_ROD, true, true, c.x, arena.y + h, c.z, 1, 0.05, 0.4, 0.05, 0);
+			Vec3 c = arena.playerSpawn();
+			for (int h = 4; h < CLIMB_HEIGHT; h += 4) world.sendParticles(player, ParticleTypes.END_ROD, true, true, c.x, arena.y + h, c.z, 1, 0.05, 0.4, 0.05, 0);
 		}
-		if (!player.isOnGround() && airStart < 0) airStart = ticks;
-		if (player.isOnGround() && !climbing) {
+		if (!player.onGround() && airStart < 0) airStart = ticks;
+		if (player.onGround() && !climbing) {
 			airStart = -1;
 			groundTicks++;
 			if (groundTicks % 160 == 0) say("Elytra on (slot 6), jump, press jump again in the air, then fire a rocket straight up", "");
 		}
 		if (!climbing) {
 			// The clock only starts once you are actually flying; a plain jump costs nothing.
-			if (player.isGliding()) {
+			if (player.isFallFlying()) {
 				climbing = true;
 				climbStart = airStart < 0 ? ticks : airStart;
 				groundTicks = 0;
@@ -398,7 +398,7 @@ public class DrillSession extends Session {
 			say("Through the ring in " + fmt(seconds) + "s", "good");
 			ding();
 			nextClimb();
-		} else if (player.isOnGround() || ticks - climbStart > 400) {
+		} else if (player.onGround() || ticks - climbStart > 400) {
 			say("Landed before the ring. It is " + CLIMB_HEIGHT + " blocks up: keep the rockets coming", "bad");
 			nextClimb();
 		}
@@ -428,11 +428,11 @@ public class DrillSession extends Session {
 		if (ticks % 3 == 0) {
 			for (int i = 0; i < 16; i++) {
 				double a = i / 16.0 * Math.PI * 2;
-				world.spawnParticles(player, ParticleTypes.END_ROD, true, true, ring.x + Math.cos(a) * 1.6, ring.y + 1.0, ring.z + Math.sin(a) * 1.6, 1, 0, 0, 0, 0);
+				world.sendParticles(player, ParticleTypes.END_ROD, true, true, ring.x + Math.cos(a) * 1.6, ring.y + 1.0, ring.z + Math.sin(a) * 1.6, 1, 0, 0, 0, 0);
 			}
-			world.spawnParticles(player, ParticleTypes.GLOW, true, true, ring.x, ring.y + 1.0, ring.z, 2, 0.1, 0.8, 0.1, 0);
+			world.sendParticles(player, ParticleTypes.GLOW, true, true, ring.x, ring.y + 1.0, ring.z, 2, 0.1, 0.8, 0.1, 0);
 		}
-		if (player.getEntityPos().distanceTo(ring) < 2.2) {
+		if (player.position().distanceTo(ring) < 2.2) {
 			if (ticks - lastLungeTick <= 30) {
 				score++;
 				ding();
@@ -443,8 +443,8 @@ public class DrillSession extends Session {
 
 	private void nextRing() {
 		for (int i = 0; i < 20; i++) {
-			Vec3d p = arena.randomPoint(world.getRandom(), 5);
-			double d = p.distanceTo(player.getEntityPos());
+			Vec3 p = arena.randomPoint(world.getRandom(), 5);
+			double d = p.distanceTo(player.position());
 			if (d >= 9 && d <= 17) {
 				ring = p;
 				return;
@@ -456,12 +456,12 @@ public class DrillSession extends Session {
 	/* ---------------------------------------------------------- crystal_speed */
 
 	private void tickCrystals() {
-		Box zone = dummy.getBoundingBox().expand(7);
-		for (EndCrystalEntity c : world.getEntitiesByClass(EndCrystalEntity.class, zone, e -> true)) crystals.putIfAbsent(c.getId(), c.getEntityPos());
-		Iterator<Map.Entry<Integer, Vec3d>> it = crystals.entrySet().iterator();
+		AABB zone = dummy.getBoundingBox().inflate(7);
+		for (EndCrystal c : world.getEntitiesOfClass(EndCrystal.class, zone, e -> true)) crystals.putIfAbsent(c.getId(), c.position());
+		Iterator<Map.Entry<Integer, Vec3>> it = crystals.entrySet().iterator();
 		while (it.hasNext()) {
-			Map.Entry<Integer, Vec3d> e = it.next();
-			if (world.getEntityById(e.getKey()) != null) continue;
+			Map.Entry<Integer, Vec3> e = it.next();
+			if (world.getEntity(e.getKey()) != null) continue;
 			it.remove();
 			score++;
 		}

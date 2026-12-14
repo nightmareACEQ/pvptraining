@@ -6,9 +6,9 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
 /** Bounded, server-thread-only observations of session-attributed damage accepted by vanilla. */
 final class CombatTelemetry {
@@ -23,10 +23,10 @@ final class CombatTelemetry {
 	private long totalInterEventTicks;
 	private int interEventSamples;
 
-	void record(ServerPlayerEntity attacker, LivingEntity target, float damage, int tick) {
+	void record(ServerPlayer attacker, LivingEntity target, float damage, int tick) {
 		if (!Float.isFinite(damage) || damage <= 0) return;
 
-		String weapon = Registries.ITEM.getId(attacker.getMainHandStack().getItem()).toString();
+		String weapon = BuiltInRegistries.ITEM.getKey(attacker.getMainHandItem().getItem()).toString();
 		damageEvents++;
 		totalDamage += damage;
 		String weaponBucket = weapon;

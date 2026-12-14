@@ -5,24 +5,24 @@ import java.util.Optional;
 import java.util.function.Function;
 import net.attackstudioyt.pvptraining.Live;
 import net.attackstudioyt.pvptraining.PVPTraining;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.server.integrated.IntegratedServerLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.biome.BiomeKeys;
-import net.minecraft.world.dimension.DimensionOptionsRegistryHolder;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.gen.chunk.FlatChunkGenerator;
-import net.minecraft.world.gen.chunk.FlatChunkGeneratorConfig;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.WorldDimensions;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /**
  * Takes the player from wherever they are (title screen, another world, a server)
@@ -34,24 +34,24 @@ final class WorldJoiner {
 
 	private static boolean busy;
 
-	static void enter(MinecraftClient client) {
-		if (client.isIntegratedServerRunning() && Live.practiceWorld) return;
+	static void enter(Minecraft client) {
+		if (client.hasSingleplayerServer() && Live.practiceWorld) return;
 		if (busy) return;
 		busy = true;
 		try {
-			if (client.world != null) {
-				boolean local = client.isIntegratedServerRunning();
-				client.world.disconnect(ClientWorld.QUITTING_MULTIPLAYER_TEXT);
+			if (client.level != null) {
+				boolean local = client.hasSingleplayerServer();
+				client.level.disconnect(ClientLevel.DEFAULT_QUIT_MESSAGE);
 				if (local) client.disconnectWithSavingScreen();
 				else client.disconnectWithProgressScreen();
 			}
-			IntegratedServerLoader loader = client.createIntegratedServerLoader();
-			if (client.getLevelStorage().levelExists(PVPTraining.WORLD_NAME)) {
-				loader.start(PVPTraining.WORLD_NAME, () -> client.setScreen(new TitleScreen()));
+			WorldOpenFlows loader = client.createWorldOpenFlows();
+			if (client.getLevelSource().levelExists(PVPTraining.WORLD_NAME)) {
+				loader.openWorld(PVPTraining.WORLD_NAME, () -> client.setScreen(new TitleScreen()));
 			} else {
-				LevelInfo info = new LevelInfo(PVPTraining.WORLD_NAME, GameMode.SURVIVAL, false, Difficulty.NORMAL, true,
-					new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE);
-				loader.createAndStart(PVPTraining.WORLD_NAME, info, new GeneratorOptions(0L, false, false), voidDimensions(), client.currentScreen);
+				LevelSettings info = new LevelSettings(PVPTraining.WORLD_NAME, GameType.SURVIVAL, false, Difficulty.NORMAL, true,
+					new GameRules(FeatureFlags.DEFAULT_FLAGS), WorldDataConfiguration.DEFAULT);
+				loader.createFreshLevel(PVPTraining.WORLD_NAME, info, new WorldOptions(0L, false, false), voidDimensions(), client.screen);
 			}
 		} catch (Exception e) {
 			PVPTraining.LOG.error("Could not open the practice world", e);
@@ -61,11 +61,11 @@ final class WorldJoiner {
 		}
 	}
 
-	private static Function<RegistryWrapper.WrapperLookup, DimensionOptionsRegistryHolder> voidDimensions() {
+	private static Function<HolderLookup.Provider, WorldDimensions> voidDimensions() {
 		return lookup -> {
-			DimensionOptionsRegistryHolder flat = lookup.getOrThrow(RegistryKeys.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createDimensionsRegistryHolder();
-			FlatChunkGeneratorConfig config = new FlatChunkGeneratorConfig(Optional.empty(), lookup.getOrThrow(RegistryKeys.BIOME).getOrThrow(BiomeKeys.THE_VOID), List.of());
-			return flat.with(lookup, new FlatChunkGenerator(config));
+			WorldDimensions flat = lookup.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions();
+			FlatLevelGeneratorSettings config = new FlatLevelGeneratorSettings(Optional.empty(), lookup.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID), List.of());
+			return flat.replaceOverworldGenerator(lookup, new FlatLevelSource(config));
 		};
 	}
 }
