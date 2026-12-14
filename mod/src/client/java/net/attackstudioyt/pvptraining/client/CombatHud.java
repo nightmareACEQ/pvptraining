@@ -1,18 +1,13 @@
 package net.attackstudioyt.pvptraining.client;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.attackstudioyt.pvptraining.Live;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -22,8 +17,6 @@ import net.minecraft.resources.Identifier;
 
 /** Low-cost, read-only combat telemetry overlay for locally hosted training sessions. */
 final class CombatHud {
-	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("pvptraining-client.json");
 	private static final Identifier HUD_ID = Identifier.fromNamespaceAndPath("pvptraining", "combat_telemetry");
 	private static final String[] NO_LINES = new String[0];
 	private static boolean enabled = true;
@@ -35,7 +28,7 @@ final class CombatHud {
 	private CombatHud() {}
 
 	static void initialize() {
-		load();
+		enabled = ClientPreferences.combatHudEnabled;
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pvptraining", "combat"));
 		toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.pvptraining.toggle_combat_hud", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, category));
@@ -44,8 +37,7 @@ final class CombatHud {
 
 	static void tick(Minecraft client) {
 		while (toggle != null && toggle.consumeClick()) {
-			enabled = !enabled;
-			save();
+			setEnabled(!enabled, true);
 			if (client.player != null) {
 				client.player.sendOverlayMessage(Component.translatable(enabled
 					? "text.pvptraining.combat_hud.enabled"
@@ -54,8 +46,23 @@ final class CombatHud {
 		}
 	}
 
+	static boolean isEnabled() {
+		return enabled;
+	}
+
+	static void setEnabled(boolean value, boolean persist) {
+		enabled = value;
+		ClientPreferences.combatHudEnabled = value;
+		if (persist) ClientPreferences.save();
+	}
+
 	private static void render(GuiGraphicsExtractor context, DeltaTracker tickCounter) {
-		if (!enabled) return;
+		Minecraft client = Minecraft.getInstance();
+		if (!enabled || client.player == null || !client.hasSingleplayerServer() || !Live.practiceWorld) {
+			cachedSnapshot = null;
+			cachedLines = NO_LINES;
+			return;
+		}
 		JsonObject session = Live.session;
 		if (session == null) {
 			cachedSnapshot = null;
@@ -64,17 +71,15 @@ final class CombatHud {
 		}
 		if (session != cachedSnapshot) refresh(session);
 		if (cachedLines.length == 0) return;
-		Minecraft client = Minecraft.getInstance();
-		if (client.player == null) return;
 
 		int x = 8;
 		int y = 8;
 		int lineHeight = 11;
 		int height = 8 + cachedLines.length * lineHeight;
 		context.fill(x, y, x + cachedWidth, y + height, 0xA0101218);
-		context.fill(x, y, x + 2, y + height, 0xFFFFB23E);
+		context.fill(x, y, x + 2, y + height, ClientPreferences.accent());
 		for (int i = 0; i < cachedLines.length; i++) {
-			int color = i == 0 ? 0xFFFFC76A : i == 1 ? 0xFFFFFFFF : i == cachedLines.length - 1
+			int color = i == 0 ? ClientPreferences.accent() : i == 1 ? 0xFFFFFFFF : i == cachedLines.length - 1
 				? 0xFF858D9D : 0xFFE0E4EC;
 			context.text(client.font, cachedLines[i], x + 8, y + 4 + i * lineHeight, color, true);
 		}
@@ -136,37 +141,4 @@ final class CombatHud {
 		return separator >= 0 ? id.substring(separator + 1) : id;
 	}
 
-	private static void load() {
-		try {
-			if (Files.exists(CONFIG)) {
-				JsonObject config = GSON.fromJson(Files.readString(CONFIG), JsonObject.class);
-				if (config != null && config.has("combatHudEnabled")) enabled = config.get("combatHudEnabled").getAsBoolean();
-			}
-		} catch (Exception e) {
-			net.attackstudioyt.pvptraining.PVPTraining.LOG.warn("Invalid client HUD config; using defaults", e);
-		}
-	}
-
-	private static void save() {
-		Path temporary = null;
-		try {
-			Files.createDirectories(CONFIG.getParent());
-			JsonObject config = new JsonObject();
-			config.addProperty("schema", 1);
-			config.addProperty("combatHudEnabled", enabled);
-			temporary = Files.createTempFile(CONFIG.getParent(), ".pvptraining-client-", ".tmp");
-			Files.writeString(temporary, GSON.toJson(config));
-			try {
-				Files.move(temporary, CONFIG, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-					java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-			} catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
-				Files.move(temporary, CONFIG, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-			}
-		} catch (Exception e) {
-			if (temporary != null) {
-				try { Files.deleteIfExists(temporary); } catch (Exception cleanupError) { e.addSuppressed(cleanupError); }
-			}
-			net.attackstudioyt.pvptraining.PVPTraining.LOG.warn("Could not save client HUD config", e);
-		}
-	}
 }

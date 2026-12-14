@@ -72,6 +72,8 @@ final class PracticeScreen extends Screen {
 			selectedIndex = 0;
 			init();
 		}).bounds(mainX + (compact ? 102 : 118), top + (compact ? 47 : 64), compact ? 112 : 126, 22).build());
+		addRenderableWidget(Button.builder(Component.literal("Settings"), button -> Minecraft.getInstance().gui.setScreen(new ClientSettingsScreen(this)))
+			.bounds(left + panelWidth() - (compact ? 84 : 100), top + 13, compact ? 68 : 82, 22).build());
 
 		int rowY = top + (compact ? 108 : 150);
 		if (duelTab) {
@@ -130,7 +132,7 @@ final class PracticeScreen extends Screen {
 		int top = top();
 		graphics.fill(0, 0, width, height, 0xB8000000);
 		graphics.fill(left, top, left + panelWidth(), top + panelHeight(), 0xFF111720);
-		graphics.fill(left, top, left + panelWidth(), top + 3, 0xFFFFB23E);
+		graphics.fill(left, top, left + panelWidth(), top + 3, ClientPreferences.accent());
 		graphics.fill(left + navWidth() + 12, top + 58, left + navWidth() + 13, top + panelHeight() - 12, 0xFF303845);
 	}
 
