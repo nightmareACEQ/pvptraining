@@ -31,10 +31,10 @@ jobs:
 
       - name: Build Minecraft 26.3 Fabric mod
         working-directory: mod
-        run: ./gradlew --no-daemon build 2>&1 | tee build.log
+        run: set -o pipefail; ./gradlew --no-daemon build 2>&1 | tee build.log
 
       - name: Upload build diagnostics
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pvptraining-build-log
@@ -44,7 +44,7 @@ jobs:
 
       - name: Show built jars
         working-directory: mod
-        run: find build/libs -maxdepth 1 -type f -name '*.jar' -print
+        run: find build -type f -name '*.jar' -print || true
 
       - name: Upload installable mod jar
         uses: actions/upload-artifact@v4
