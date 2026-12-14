@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-client:
@@ -32,6 +32,25 @@ jobs:
       - name: Build Minecraft 26.3 Fabric mod
         working-directory: mod
         run: set -o pipefail; ./gradlew --no-daemon build 2>&1 | tee build.log
+
+      # On an explicit packaging run, keep a directly downloadable installable JAR on the active branch.
+      # This is intentionally not done for ordinary push builds.
+      - name: Publish installable JAR to branch downloads
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: mod
+        run: |
+          mkdir -p ../downloads
+          cp build/libs/*.jar ../downloads/PVPTraining-mc26.3.jar
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/PVPTraining-mc26.3.jar
+          if git diff --cached --quiet; then
+            echo "The branch already has the current client JAR."
+          else
+            git commit -m "Package PVPTraining Minecraft 26.3 client"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Publish compiler diagnostics
         if: failure()
