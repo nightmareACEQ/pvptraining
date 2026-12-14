@@ -23,6 +23,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.PiercingWeapon;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
@@ -142,7 +143,7 @@ public class BotPlayer extends ServerPlayer {
 
 	public void hit(Entity target) {
 		attack(target);
-		swing(InteractionHand.MAIN_HAND);
+		swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		resetAttackStrengthTicker();
 		resetLastActionTime();
 	}
@@ -204,8 +205,8 @@ public class BotPlayer extends ServerPlayer {
 	 * (HeroBot, Carpet) already redirect that spot in PlayerEntity and two redirects cannot coexist.
 	 */
 	@Override
-	public void knockback(double strength, double x, double z) {
-		super.knockback(strength, x, z);
+	public void takeKnockback(float strength, double x, double z) {
+		super.takeKnockback(strength, x, z);
 		knockback = getDeltaMovement();
 	}
 

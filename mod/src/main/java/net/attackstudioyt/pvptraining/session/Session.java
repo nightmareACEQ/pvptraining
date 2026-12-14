@@ -57,7 +57,7 @@ public abstract class Session {
 		this.world = (ServerLevel) player.level();
 		this.modeId = modeId;
 		this.arena = arenaFor(modeId);
-		this.bar = new ServerBossEvent(Component.literal(""), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
+		this.bar = new ServerBossEvent(UUID.randomUUID(), Component.literal(""), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
 		this.bar.addPlayer(player);
 	}
 

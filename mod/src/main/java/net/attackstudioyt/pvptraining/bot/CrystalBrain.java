@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -272,7 +273,7 @@ public class CrystalBrain extends BotBrain {
 		EndCrystal crystal = new EndCrystal(world, base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
 		crystal.setShowBottom(false);
 		world.addFreshEntity(crystal);
-		bot.swing(InteractionHand.MAIN_HAND);
+		bot.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		pending = crystal;
 		breakAt = age + (rushed ? 1 : skill.crystalBreakDelay());
 		nextActionAt = age + (rushed ? 2 : skill.crystalPlaceDelay() + random.nextInt(3));
@@ -332,7 +333,7 @@ public class CrystalBrain extends BotBrain {
 		bot.getMainHandItem().shrink(1);
 		world.setBlockAndUpdate(pos, state);
 		world.playSound(null, pos, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1, 0.8F);
-		bot.swing(InteractionHand.MAIN_HAND);
+		bot.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		return true;
 	}
 
@@ -399,7 +400,7 @@ public class CrystalBrain extends BotBrain {
 			bot.getMainHandItem().shrink(1);
 			world.setBlockAndUpdate(anchorPos, world.getBlockState(anchorPos).setValue(RespawnAnchorBlock.CHARGE, 1));
 			world.playSound(null, anchorPos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1, 1);
-			bot.swing(InteractionHand.MAIN_HAND);
+			bot.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 			anchor = Anchor.CHARGED;
 			anchorStepAt = age + Math.max(1, skill.crystalBreakDelay());
 			return true;
@@ -414,7 +415,7 @@ public class CrystalBrain extends BotBrain {
 			return false;
 		}
 		bot.select(Items.NETHERITE_SWORD);
-		bot.swing(InteractionHand.MAIN_HAND);
+		bot.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		BlockPos at = anchorPos;
 		world.removeBlock(at, false);
 		world.explode(bot, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 5.0F, true, Level.ExplosionInteraction.BLOCK);

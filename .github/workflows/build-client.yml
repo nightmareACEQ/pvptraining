@@ -29,7 +29,7 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Build remapped Fabric mod
+      - name: Build Minecraft 26.3 Fabric mod
         working-directory: mod
         run: ./gradlew --no-daemon build
 

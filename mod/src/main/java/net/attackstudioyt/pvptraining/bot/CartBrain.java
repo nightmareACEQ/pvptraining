@@ -15,6 +15,7 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -119,7 +120,7 @@ public class CartBrain extends BotBrain {
 		cart = AbstractMinecart.createMinecart(world, spot.getX() + 0.5, spot.getY() + 0.0625, spot.getZ() + 0.5, EntityType.TNT_MINECART, EntitySpawnReason.DISPENSER, cartStack, bot);
 		if (cart == null) return false;
 		world.addFreshEntity(cart);
-		bot.swing(InteractionHand.MAIN_HAND);
+		bot.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		bot.stopMoving();
 
 		firePos = null;
