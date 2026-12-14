@@ -124,7 +124,7 @@ final class PracticeScreen extends Screen {
 	}
 
 	@Override
-	protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		super.extractBackground(graphics, mouseX, mouseY, delta);
 		int left = left();
 		int top = top();

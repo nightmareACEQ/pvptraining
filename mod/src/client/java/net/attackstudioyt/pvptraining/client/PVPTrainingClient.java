@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -36,7 +37,7 @@ public class PVPTrainingClient implements ClientModInitializer {
 			"key.pvptraining.open_menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, menuCategory));
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 			if (screen instanceof TitleScreen) {
-				screen.addRenderableWidget(Button.builder(Component.literal("PVPTraining"), button ->
+				Screens.getButtons(screen).add(Button.builder(Component.literal("PVPTraining"), button ->
 					client.gui.setScreen(new PracticeScreen(screen)))
 					.bounds(12, scaledHeight - 34, 124, 20).build());
 			}
