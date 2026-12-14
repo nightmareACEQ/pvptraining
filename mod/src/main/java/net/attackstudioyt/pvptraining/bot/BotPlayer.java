@@ -205,8 +205,8 @@ public class BotPlayer extends ServerPlayer {
 	 * (HeroBot, Carpet) already redirect that spot in PlayerEntity and two redirects cannot coexist.
 	 */
 	@Override
-	public void knockback(float strength, double x, double z) {
-		super.knockback(strength, x, z);
+	public void knockback(double strength, double x, double z, DamageSource source, float damage, boolean comesFromEffect) {
+		super.knockback(strength, x, z, source, damage, comesFromEffect);
 		knockback = getDeltaMovement();
 	}
 

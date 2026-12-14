@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -209,7 +210,7 @@ public class CartBrain extends BotBrain {
 					BlockPos pos = feet.offset(dx, dy, dz);
 					if (!world.isEmptyBlock(pos) || !world.getBlockState(pos.below()).isRedstoneConductor(world, pos.below())) continue;
 					if (arena.distanceToEdge(Vec3.atCenterOf(pos)) < 1) continue;
-					if (!world.getEntities(null, new AABB(pos)).isEmpty()) continue;
+					if (!world.getEntitiesOfClass(Entity.class, new AABB(pos)).isEmpty()) continue;
 					Vec3 centre = new Vec3(pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5);
 					double toBot = eye.distanceTo(centre);
 					if (toBot > 9 || toBot < 3.4) continue;

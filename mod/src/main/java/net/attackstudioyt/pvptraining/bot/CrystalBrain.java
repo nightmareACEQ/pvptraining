@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -315,7 +316,7 @@ public class CrystalBrain extends BotBrain {
 		if (!state.is(Blocks.OBSIDIAN) && !state.is(Blocks.BEDROCK)) return false;
 		if (!world.isEmptyBlock(base.above())) return false;
 		AABB box = new AABB(base.getX(), base.getY() + 1, base.getZ(), base.getX() + 1, base.getY() + 3, base.getZ() + 1);
-		return world.getEntities(null, box).isEmpty();
+		return world.getEntitiesOfClass(Entity.class, box).isEmpty();
 	}
 
 	/** An empty block with something solid under it and nobody standing in it. */
@@ -323,7 +324,7 @@ public class CrystalBrain extends BotBrain {
 		if (!world.isEmptyBlock(pos) || world.isEmptyBlock(pos.below())) return false;
 		if (needsRoomAbove && !world.isEmptyBlock(pos.above())) return false;
 		if (arena.distanceToEdge(Vec3.atCenterOf(pos)) < 0.5) return false;
-		return world.getEntities(null, new AABB(pos).inflate(0, needsRoomAbove ? 1 : 0, 0)).isEmpty();
+		return world.getEntitiesOfClass(Entity.class, new AABB(pos).inflate(0, needsRoomAbove ? 1 : 0, 0)).isEmpty();
 	}
 
 	private boolean placeBlock(ServerLevel world, BlockPos pos, Item item, BlockState state) {

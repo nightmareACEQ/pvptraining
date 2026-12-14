@@ -153,7 +153,7 @@ public final class ArenaBuilder {
 
 	public static void clearLooseEntities(ServerLevel world, Arena a) {
 		AABB box = new AABB(a.x - a.radius - 2, a.y - 4, a.z - a.radius - 2, a.x + a.radius + 3, a.y + 130, a.z + a.radius + 3);
-		List<Entity> loose = world.getEntities(null, box, e -> !(e instanceof Player));
+		List<Entity> loose = world.getEntitiesOfClass(Entity.class, box, e -> !(e instanceof Player));
 		for (Entity e : loose) e.discard();
 	}
 }
