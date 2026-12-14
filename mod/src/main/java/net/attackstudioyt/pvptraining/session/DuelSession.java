@@ -79,6 +79,7 @@ public class DuelSession extends Session {
 
 	@Override
 	public void onPlayerHit(LivingEntity victim, DamageSource source, float taken) {
+		super.onPlayerHit(victim, source, taken);
 		if (victim == bot) damageDealt += taken;
 	}
 

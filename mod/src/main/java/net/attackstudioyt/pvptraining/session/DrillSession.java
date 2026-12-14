@@ -194,6 +194,7 @@ public class DrillSession extends Session {
 
 	@Override
 	public void onPlayerHit(LivingEntity victim, DamageSource source, float taken) {
+		super.onPlayerHit(victim, source, taken);
 		if (countdown > 0 || victim != dummy) return;
 		if (modeId.equals("sword")) {
 			swordHit(source, taken);

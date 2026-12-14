@@ -1,12 +1,19 @@
 package net.attackstudioyt.pvptraining.session;
 
 import com.google.gson.JsonArray;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import net.attackstudioyt.pvptraining.Kits;
 import net.attackstudioyt.pvptraining.Live;
 import net.attackstudioyt.pvptraining.bot.BotPlayer;
@@ -29,6 +36,11 @@ import net.minecraft.util.math.Vec3d;
 
 /** One drill or duel, from countdown to result. Runs entirely on the server thread. */
 public abstract class Session {
+	private static final Gson REPORT_GSON = new GsonBuilder().setPrettyPrinting().create();
+	private final CombatTelemetry telemetry = new CombatTelemetry();
+	private final long startedAt = System.currentTimeMillis();
+	private boolean reportSaved;
+
 	protected final ServerPlayerEntity player;
 	protected final ServerWorld world;
 	protected final String modeId;
@@ -74,7 +86,10 @@ public abstract class Session {
 	/** Label to value, in display order, for the app's live panel. */
 	protected abstract Map<String, String> stats();
 
-	public void onPlayerHit(LivingEntity victim, DamageSource source, float taken) {}
+	/** Records a completed damage event; callers invoke this for damage attributed to the active session. */
+	public void onPlayerHit(LivingEntity victim, DamageSource source, float taken) {
+		if (countdown == 0 && victim != player) telemetry.record(player, victim, taken, ticks);
+	}
 
 	/** The trainee took fatal damage with no totem left. They have already been healed. */
 	public void onPlayerDown(DamageSource source) {}
@@ -192,7 +207,44 @@ public abstract class Session {
 			arr.add(st);
 		});
 		s.add("stats", arr);
+		s.add("analysis", telemetry.toJson());
 		Live.session = s;
+	}
+
+	/** Writes a local, privacy-conscious JSON session report; no account identifiers are included. */
+	public final void saveCombatReport(String result) {
+		if (reportSaved) return;
+		reportSaved = true;
+		JsonObject report = new JsonObject();
+		report.addProperty("schema", 1);
+		report.addProperty("minecraft", net.attackstudioyt.pvptraining.PVPTraining.MC_VERSION);
+		report.addProperty("startedAt", Instant.ofEpochMilli(startedAt).toString());
+		report.addProperty("endedAt", Instant.now().toString());
+		report.addProperty("durationTicks", ticks);
+		report.addProperty("mode", modeId);
+		report.addProperty("session", name());
+		report.addProperty("result", result);
+		report.add("analysis", telemetry.toJson());
+
+		Path directory = net.attackstudioyt.pvptraining.Progress.home().resolve("reports");
+		Path temporary = null;
+		try {
+			Files.createDirectories(directory);
+			String safeMode = modeId.replaceAll("[^a-zA-Z0-9_-]", "_");
+			String fileName = "combat-" + startedAt + "-" + UUID.randomUUID() + "-" + safeMode + ".json";
+			temporary = Files.createTempFile(directory, ".combat-report-", ".tmp");
+			Files.writeString(temporary, REPORT_GSON.toJson(report));
+			try {
+				Files.move(temporary, directory.resolve(fileName), StandardCopyOption.ATOMIC_MOVE);
+			} catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+				Files.move(temporary, directory.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
+			}
+		} catch (Exception e) {
+			if (temporary != null) {
+				try { Files.deleteIfExists(temporary); } catch (Exception cleanupError) { e.addSuppressed(cleanupError); }
+			}
+			net.attackstudioyt.pvptraining.PVPTraining.LOG.warn("Could not write combat report", e);
+		}
 	}
 
 	/* ------------------------------------------------------------------ ending */
@@ -204,6 +256,7 @@ public abstract class Session {
 	/** Tears the session down. Subclasses report their result before calling this. */
 	public void end() {
 		if (finished) return;
+		if (!reportSaved) saveCombatReport("Stopped or interrupted");
 		finished = true;
 		bar.clearPlayers();
 		for (BotPlayer bot : bots) bot.remove();

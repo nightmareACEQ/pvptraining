@@ -83,6 +83,7 @@ public final class SessionManager {
 	}
 
 	private static void finishReport(Session s, Progress progress, String summary, int medal, boolean won) {
+		s.saveCombatReport(summary);
 		List<String> unlocked = progress.recompute();
 		progress.save();
 		JsonObject msg = new JsonObject();

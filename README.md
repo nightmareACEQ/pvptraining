@@ -80,4 +80,10 @@ npm run shots                        # render every screen to PNG with sample da
 
 Bots are real server-side players with no client (`BotPlayer`), modelled on the approach used by fabric-carpet (MIT). Because vanilla only moves players in response to their own packets, the bot ticks itself, feeds `handleFall` manually so crits, mace smashes and fall damage work, and a small mixin keeps player-dealt knockback from being rolled back. One 1 to 10 difficulty (`Skill`) drives reaction delay, aim error, turn speed, crit and dive cadence, lunge cadence, re-totem speed and crystal place/break delay.
 
+## Combat analysis HUD and reports
+
+The client now has a read-only analysis overlay for active practice sessions. Press **H** to toggle it (rebind under Options → Controls → PVPTraining: Combat analysis). It shows session-attributed positive damage events, damage total, mean ticks between such events and the most-used held item. The overlay preference is saved in `config/pvptraining-client.json`. Completed or interrupted session reports are written locally to `~/.pvptraining/reports/` as JSON; they contain session timing/result and a bounded recent damage-event sample, not the account UUID or multiplayer server history. These are damage-event observations, not click accuracy, crit detection, or an anti-cheat verdict. Some existing drill explosion paths use proxy attribution when vanilla does not preserve an attacker reference.
+
+The technical research index, version-specific mechanics notes, client architecture and validation gaps are in [`minecraft-client/`](minecraft-client/README.md). The mod remains pinned to Minecraft 1.21.11. Java compilation and real-client testing have not yet been completed in this environment; see the test plan before treating this change as release-ready.
+
 Not affiliated with Mojang, Microsoft, Dawn, Lunar Client or Modrinth.

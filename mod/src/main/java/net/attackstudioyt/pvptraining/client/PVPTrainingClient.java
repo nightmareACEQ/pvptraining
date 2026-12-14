@@ -21,6 +21,7 @@ public class PVPTrainingClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		CombatHud.initialize();
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
 			try {
 				bridge = BridgeServer.open(PVPTrainingClient::handle);
@@ -42,6 +43,7 @@ public class PVPTrainingClient implements ClientModInitializer {
 	}
 
 	private static void tick(MinecraftClient client) {
+		CombatHud.tick(client);
 		if (bridge == null || !bridge.hasClients()) {
 			Live.OUTBOX.clear();
 			return;
