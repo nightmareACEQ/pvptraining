@@ -30,9 +30,11 @@ jobs:
         shell: bash
         run: |
           set +e
-          ./gradlew --no-daemon migrateMappings --input src/main/java --output src/main/java --mappings "net.minecraft:mappings:1.21.11" --overrideInputsIHaveABackup > migration.log 2>&1
+          ./gradlew --no-daemon migrateMappings --input src/main/java --output build/migrated-src --mappings "net.minecraft:mappings:1.21.11" > migration.log 2>&1
           result=$?
-          if [ "$result" -ne 0 ]; then
+          if [ "$result" -eq 0 ]; then
+            cp -a build/migrated-src/. src/main/java/
+          else
             echo "### Mapping migration output (last 60 lines)" >> "$GITHUB_STEP_SUMMARY"
             tail -n 60 migration.log >> "$GITHUB_STEP_SUMMARY"
             message=$(tail -n 12 migration.log | paste -sd ' ' - | cut -c1-3000 | sed 's/%/%25/g')
