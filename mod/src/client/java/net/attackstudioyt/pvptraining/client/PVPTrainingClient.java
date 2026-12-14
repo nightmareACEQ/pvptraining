@@ -27,8 +27,11 @@ public class PVPTrainingClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		ClientPreferences.load();
+		ClientModuleManager.initialize();
 		CombatHud.initialize();
 		TargetRangeHud.initialize();
+		MovementHud.initialize();
+		WeaponHud.initialize();
 		KeyMapping.Category menuCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pvptraining", "menu"));
 		openMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.pvptraining.open_menu_right_shift", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, menuCategory));
@@ -53,10 +56,12 @@ public class PVPTrainingClient implements ClientModInitializer {
 	}
 
 	private static void tick(Minecraft client) {
-		CombatHud.tick(client);
+		ClientModuleManager.tick(client);
 		while (openMenu != null && openMenu.consumeClick()) {
-			if (!(client.gui.screen() instanceof PracticeScreen)) {
-				client.gui.setScreen(new PracticeScreen(client.gui.screen()));
+			if (client.gui.screen() instanceof ClientClickScreen) {
+				client.gui.setScreen(null);
+			} else {
+				client.gui.setScreen(new ClientClickScreen(client.gui.screen()));
 			}
 		}
 		if (bridge == null || !bridge.hasClients()) {

@@ -1,18 +1,14 @@
 package net.attackstudioyt.pvptraining.client;
 
 import com.google.gson.JsonObject;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import net.attackstudioyt.pvptraining.Live;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /** Low-cost, read-only combat telemetry overlay for locally hosted training sessions. */
@@ -20,7 +16,6 @@ final class CombatHud {
 	private static final Identifier HUD_ID = Identifier.fromNamespaceAndPath("pvptraining", "combat_telemetry");
 	private static final String[] NO_LINES = new String[0];
 	private static boolean enabled = true;
-	private static KeyMapping toggle;
 	private static JsonObject cachedSnapshot;
 	private static String[] cachedLines = NO_LINES;
 	private static int cachedWidth = 184;
@@ -29,21 +24,7 @@ final class CombatHud {
 
 	static void initialize() {
 		enabled = ClientPreferences.combatHudEnabled;
-		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pvptraining", "combat"));
-		toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-			"key.pvptraining.toggle_combat_hud", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, category));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, HUD_ID, CombatHud::render);
-	}
-
-	static void tick(Minecraft client) {
-		while (toggle != null && toggle.consumeClick()) {
-			setEnabled(!enabled, true);
-			if (client.player != null) {
-				client.player.sendOverlayMessage(Component.translatable(enabled
-					? "text.pvptraining.combat_hud.enabled"
-					: "text.pvptraining.combat_hud.disabled"));
-			}
-		}
 	}
 
 	static boolean isEnabled() {

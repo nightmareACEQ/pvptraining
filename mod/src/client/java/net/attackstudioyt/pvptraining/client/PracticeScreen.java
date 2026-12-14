@@ -72,7 +72,7 @@ final class PracticeScreen extends Screen {
 			selectedIndex = 0;
 			init();
 		}).bounds(mainX + (compact ? 102 : 118), top + (compact ? 47 : 64), compact ? 112 : 126, 22).build());
-		addRenderableWidget(Button.builder(Component.literal("Settings"), button -> Minecraft.getInstance().gui.setScreen(new ClientSettingsScreen(this)))
+		addRenderableWidget(Button.builder(Component.literal("Client modules"), button -> Minecraft.getInstance().gui.setScreen(new ClientClickScreen(this)))
 			.bounds(left + panelWidth() - (compact ? 84 : 100), top + 13, compact ? 68 : 82, 22).build());
 
 		int rowY = top + (compact ? 108 : 150);
